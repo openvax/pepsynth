@@ -511,11 +511,28 @@ def run_feature_analysis(
                 "top_features": uni.head(30).to_dict(orient="records"),
             }
 
-    # 6. Cross-dataset zero-shot transfer: train on AFPS -> test on Truex 2020 commercial batch failures
+    # 6. Cross-dataset transfer (evaluated without retuning): train on AFPS -> test on Truex 2020 commercial batch failures
     if not afps_df.empty and not truex_batch.empty:
-        # Exclude any overlapping sequences between train (AFPS) and test (Truex IMPs)!
+        # Exclude ANY AFPS sequence that shares a >=10-aa substring with ANY Truex IMP
+        # (MIT Peptimizer omits the resin-loaded C-terminal residue, creating 1-aa shifted overlaps!)
         truex_seqs = set(truex_batch["sequence"])
-        train_afps = afps_df[~afps_df["sequence"].isin(truex_seqs)].copy()
+        truex_10mers = {
+            seq[i : i + 10]
+            for seq in truex_seqs
+            if len(seq) >= 10
+            for i in range(len(seq) - 9)
+        }
+
+        def _overlaps_truex(seq: str) -> bool:
+            if seq in truex_seqs:
+                return True
+            if len(seq) < 10:
+                return False
+            return any(seq[i : i + 10] in truex_10mers for i in range(len(seq) - 9))
+
+        overlap_mask = afps_df["sequence"].astype(str).map(_overlaps_truex)
+        train_afps = afps_df[~overlap_mask].copy()
+        n_excluded = int(overlap_mask.sum())
         if len(train_afps) >= 50 and train_afps["binary_label"].nunique() == 2:
             f_tr = compute_feature_table(train_afps["sequence"])
             f_te = compute_feature_table(truex_batch["sequence"])
@@ -533,19 +550,23 @@ def run_feature_analysis(
                 probs = clf.predict_proba(f_te[cols].fillna(0.0).to_numpy(dtype=float))[:, 1]
                 report["cross_dataset_transfer"].append(
                     {
-                        "train": "afps_on_resin_aggregation (excluding Truex overlaps)",
+                        "train": f"afps_on_resin_aggregation (n={len(train_afps)}, excluded {n_excluded} >=10-aa Truex overlaps)",
                         "test": "truex_2020_batch_failure",
                         "model": m_name,
+                        "n_train": len(train_afps),
+                        "n_excluded_overlaps": n_excluded,
                         "auroc": float(roc_auc_score(y_te, probs)),
                         "pr_auc": float(average_precision_score(y_te, probs)),
                     }
                 )
 
-    # 7. Manufactured Clinical SLPs (Ott 2017 + Braun 2025 + Truex batch-succeeded) vs Failed Commercial IMPs
+    # 7. Manufactured Clinical SLPs (Ott 2017 + Keskin 2019 + Braun 2025 + Truex batch-succeeded) vs Failed Commercial IMPs
     mfg_seqs = set(
         synth_df[
             (
-                synth_df["source_id"].isin(["ott_2017_melanoma_neovax", "braun_2025_rcc_neovax"])
+                synth_df["source_id"].isin(
+                    ["ott_2017_melanoma_neovax", "keskin_2019_gbm_neovax", "braun_2025_rcc_neovax"]
+                )
                 & (synth_df["binary_label"] == 0)
             )
             | (
@@ -564,6 +585,8 @@ def run_feature_analysis(
     )
     mfg_seqs.discard("")
     failed_seqs.discard("")
+    # Remove any sequence that failed commercial batch synthesis from the manufactured set (e.g., IMP 11 in Keskin 2019)
+    mfg_seqs -= failed_seqs
     if mfg_seqs and failed_seqs:
         f_mfg = compute_feature_table(sorted(mfg_seqs))
         f_fail = compute_feature_table(sorted(failed_seqs))

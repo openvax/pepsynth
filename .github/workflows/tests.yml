@@ -11,17 +11,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install dependencies
-        run: uv pip install --system -e ".[dev]"
+        run: uv pip install -e ".[dev]"
       - name: Lint
         run: |
-          ruff check pepsynth tests
-          ty check --error-on-warning
+          .venv/bin/ruff check pepsynth tests
+          .venv/bin/ty check --error-on-warning
       - name: Test
-        run: pytest --cov=pepsynth --cov-report=term-missing tests
+        run: .venv/bin/pytest --cov=pepsynth --cov-report=term-missing tests

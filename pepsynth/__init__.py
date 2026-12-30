@@ -2,6 +2,7 @@
 
 from .analysis import run_feature_analysis
 from .catalog import SOURCE_CATALOG, DatasetSource, list_sources
+from .censoring import run_censoring_and_coverage_audit, sample_human_proteome_null
 from .features import (
     FEATURE_GROUPS,
     compute_feature_table,
@@ -31,5 +32,7 @@ __all__ = [
     "open_release",
     "peptide_features",
     "peptide_id_for_sequence",
+    "run_censoring_and_coverage_audit",
     "run_feature_analysis",
+    "sample_human_proteome_null",
 ]
