@@ -1,6 +1,6 @@
 # AGENTS.md — pepsynth
 
-Guide for coding agents working in `pirl-unc/pepsynth`.
+Guide for coding agents working in `openvax/pepsynth`.
 
 ## Standards
 

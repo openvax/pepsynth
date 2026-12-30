@@ -37,6 +37,11 @@ include = ["pepsynth*"]
 [project.scripts]
 pepsynth = "pepsynth.cli:main"
 
+[project.urls]
+Homepage = "https://github.com/openvax/pepsynth"
+Repository = "https://github.com/openvax/pepsynth"
+Issues = "https://github.com/openvax/pepsynth/issues"
+
 [project.optional-dependencies]
 analysis = ["scikit-learn>=1.5", "scipy>=1.13"]
 report = ["matplotlib>=3.9", "reportlab>=4.2"]
