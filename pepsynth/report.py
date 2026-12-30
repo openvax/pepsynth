@@ -54,10 +54,10 @@ def projection_table(decision: dict) -> str:
                 f"{r['requested_retention']:.0%}",
                 f"{r['n_successes']}/{r['n_retained']}",
                 f"{r['empirical_success_rate']:.1%} ({interval([r['wilson_low'], r['wilson_high']])})",
-                f"{r['expected_successes_of_20']:.1f}",
-                f"{r['prob_at_least_16_of_20']:.1%}",
+                f"{r['expected_successes']:.1f}",
+                f"{r['prob_at_least_target']:.1%}",
                 f"{r['prob_at_least_18_of_20']:.1%}",
-                r["min_order_for_16_at_90pct"] or ">100",
+                r["min_order_at_90pct"] or ">100",
             )
             for r in (curve[0], curve[-1])
         ],

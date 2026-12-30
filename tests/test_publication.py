@@ -228,6 +228,26 @@ def test_inconsistent_analysis_sections_stop_publication():
         figures.validate_report_inputs(analysis, audit, decision)
 
 
+def test_bad_projection_cannot_reach_either_report_format():
+    analysis, audit, decision = load_analyses(published_inputs(), ARTIFACTS)
+    row = decision["risk_coverage_curves"]["truex_2020_batch_from_pepsysco"][-1]
+    for field, wrong in [
+        ("prob_at_least_16_of_20", 0.957),
+        ("prob_at_least_target", 0.957),
+        ("min_order_at_90pct", 20),
+        ("n_successes", 9),
+        ("tail_at_wilson_limits", [0.5, 1.0]),
+    ]:
+        original = row[field]
+        row[field] = wrong
+        with pytest.raises(ValueError, match="Inconsistent projection"):
+            figures.validate_report_inputs(analysis, audit, decision)
+        row[field] = original
+    decision["portfolio_scenarios_20"][0]["pmf_0_to_20"][0] = 1.0
+    with pytest.raises(ValueError, match="Scenario disagrees"):
+        figures.validate_report_inputs(analysis, audit, decision)
+
+
 def test_failed_pdf_compile_leaves_previous_publication_intact(tmp_path, monkeypatch):
     from pepsynth import report
 

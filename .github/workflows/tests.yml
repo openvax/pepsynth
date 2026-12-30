@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install dependencies
-        run: uv venv && uv pip install -e ".[dev]"
+        run: uv pip install -e ".[dev]"
       - name: Lint
         run: |
           .venv/bin/ruff check pepsynth tests
@@ -51,7 +51,6 @@ jobs:
           python-version: "3.12"
       - run: |
           uv build
-          uv venv
           uv pip install dist/*.whl
           uv pip check
           cd "$RUNNER_TEMP"

@@ -14,9 +14,10 @@ import pandas as pd
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.ticker import PercentFormatter
+from scipy.stats import binom
 
 from .cohorts import EVENTS, evaluation_cohorts
-from .decision_metrics import MODEL_TARGETS
+from .decision_metrics import MODEL_TARGETS, min_order_size_for_target, wilson_interval
 from .evidence import generator
 from .features import compute_feature_table
 from .harmonize import PepsynthRelease
@@ -389,7 +390,7 @@ def plot_risk_coverage_portfolio_yield(decision, out_path):
         if not rows:
             continue
         x = [r["retention_fraction"] for r in rows]
-        y = [r["prob_at_least_16_of_20"] for r in rows]
+        y = [r["prob_at_least_target"] for r in rows]
         ax.plot(x, y, "-", color=COLORS[i], lw=2, label=f"{label} ({rows[0]['n_retained']:,})")
         for r, a, b in zip(rows, x, y, strict=True):
             ax.scatter(
@@ -501,8 +502,57 @@ def reject_constant(token):
     raise ValueError(f"Invalid JSON number {token}")
 
 
+def validate_projections(decision):
+    """Verify every displayed 16-of-20 projection from the retained counts."""
+    rankings = decision["risk_coverage_curves"]
+    for key in ("pepsysco_batch_all", "pepsysco_batch_15mers", "truex_2020_batch_from_pepsysco"):
+        rows = rankings[key]
+        if not rows or rows[0]["requested_retention"] != 1:
+            raise ValueError(f"Missing full cohort in {key}")
+        total = rows[0]["n_retained"]
+        for row in rows:
+            n, passed = row["n_retained"], row["n_successes"]
+            bounds = wilson_interval(passed, n)
+            rate = passed / n
+            tail = binom.sf(15, 20, rate)
+            minimum = min_order_size_for_target(rate)
+            expected = {
+                "empirical_success_rate": rate,
+                "retention_fraction": n / total,
+                "expected_successes": 20 * rate,
+                "expected_successes_of_20": 20 * rate,
+                "prob_at_least_target": tail,
+                "prob_at_least_16_of_20": tail,
+                "prob_at_least_18_of_20": binom.sf(17, 20, rate),
+                "wilson_low": bounds[0],
+                "wilson_high": bounds[1],
+                "tail_at_wilson_limits": binom.sf(15, 20, bounds),
+            }
+            if (
+                (row["portfolio_size"], row["target_successes"]) != (20, 16)
+                or n + row["n_rejected"] != total
+                or row["extrapolated"] != (n < 20)
+                or row["min_order_at_90pct"] != minimum
+                or row["min_order_for_16_at_90pct"] != minimum
+                or any(
+                    not np.allclose(row[field], value, atol=1e-12, rtol=1e-10)
+                    for field, value in expected.items()
+                )
+            ):
+                raise ValueError(f"Inconsistent projection for {key} ({passed}/{n})")
+    by_fraction = {r["requested_retention"]: r for r in rankings["pepsysco_batch_15mers"]}
+    for scenario in decision["portfolio_scenarios_20"]:
+        row = by_fraction[scenario["requested_retention"]]
+        expected_pmf = binom.pmf(np.arange(21), 20, row["empirical_success_rate"])
+        if any(scenario[k] != v for k, v in row.items()) or not np.allclose(
+            scenario["pmf_0_to_20"], expected_pmf, atol=1e-12, rtol=1e-10
+        ):
+            raise ValueError("Scenario disagrees with its ranked cohort")
+
+
 def validate_report_inputs(analysis, audit, decision):
     """Check population and event agreement before rendering the full report."""
+    validate_projections(decision)
     if set(analysis["benchmarks"]) != set(BENCHMARKS):
         raise ValueError("Full report requires all benchmark populations")
     for key, bench in analysis["benchmarks"].items():
