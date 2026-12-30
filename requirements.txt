@@ -1,0 +1,8 @@
+numpy>=2,<3
+pandas>=3,<4
+pyarrow>=18
+datacache>=2.0.0
+openpyxl>=3.1
+PyYAML>=6.0
+scipy>=1.13
+scikit-learn>=1.5
