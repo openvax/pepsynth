@@ -739,6 +739,8 @@ def load_pepsysco_local(path: Path | str) -> tuple[pd.DataFrame, dict]:
     rows: list[dict] = []
     for sheet in xl.sheet_names:
         df = xl.parse(sheet)
+        if not isinstance(df, pd.DataFrame):
+            continue
         cols = {str(c).lower().strip(): c for c in df.columns}
         seq_col = next((c for k, c in cols.items() if "seq" in k or "peptide" in k), None)
         if seq_col is None:
