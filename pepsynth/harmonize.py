@@ -124,16 +124,16 @@ class PepsynthRelease:
             ):
                 raise ValueError("Missing input provenance in manifest")
             records = self.sources
-            if not {"source_id", "raw_inputs", "ingest_audit"}.issubset(records):
+            columns = ["source_id", "raw_inputs", "ingest_audit"]
+            if not set(columns).issubset(records):
                 raise ValueError("Missing provenance columns in sources")
             if records.source_id.tolist() != sources:
                 raise ValueError("Manifest and source table disagree")
-            for row in records.itertuples():
-                sid = row.source_id
+            for sid, raw_inputs, ingest_audit in records[columns].itertuples(index=False, name=None):
                 if (
                     not inputs.get(sid)
-                    or inputs[sid] != json.loads(str(row.raw_inputs))
-                    or audit.get(sid) != json.loads(str(row.ingest_audit))
+                    or inputs[sid] != json.loads(str(raw_inputs))
+                    or audit.get(sid) != json.loads(str(ingest_audit))
                 ):
                     raise ValueError(f"Manifest and source provenance disagree for {sid}")
         return {

@@ -211,7 +211,8 @@ def heatmap(values, rows, columns, title, path):
     fig, ax = panel(title, 0.29 * len(rows) + 0.6)
     ax.grid(False)
     ax.imshow(np.clip(values, -2, 2), aspect="auto", cmap="RdBu_r", vmin=-2, vmax=2)
-    for (i, j), v in np.ndenumerate(values):
+    for (i, j), item in np.ndenumerate(values):
+        v = float(item)
         ax.text(
             j,
             i,
@@ -219,7 +220,7 @@ def heatmap(values, rows, columns, title, path):
             va="center",
             ha="center",
             fontsize=8,
-            color="white" if abs(float(v)) > 1.15 else NAVY,
+            color="white" if abs(v) > 1.15 else NAVY,
         )
     ax.set_xticks(
         range(len(columns)),
