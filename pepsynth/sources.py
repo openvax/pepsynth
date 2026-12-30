@@ -379,7 +379,9 @@ def load_frame001_2022_slps(
     path = Path(cache.fetch(src.url, filename="frame001_2022_PMC9322189.xml", record_provenance=True))
     root = ET.fromstring(path.read_text(encoding="utf-8", errors="replace"))
 
-    synth_rows: list[dict] = []
+    failed_ids = ("FRM001P07", "FRM001P08", "FRM001P15", "FRM001P24")
+    failed_set = set(failed_ids)
+    manufactured_by_id: dict[str, dict] = {}
     stab_rows: list[dict] = []
     current_mixture = ""
 
@@ -393,31 +395,40 @@ def load_frame001_2022_slps(
                 if not cells or not cells[0].startswith("FRM001P"):
                     continue
                 pep_id = cells[0].split()[0]
-                weight_mg = _parse_numeric_purity(cells[1]) if len(cells) > 1 else np.nan
-                purity_pct = _parse_numeric_purity(cells[2]) if len(cells) > 2 else np.nan
-                pi_val = _parse_numeric_purity(cells[3]) if len(cells) > 3 else np.nan
+                if pep_id in failed_set or len(cells) < 4:
+                    continue
+                weight_mg = _parse_numeric_purity(cells[1])
+                purity_pct = _parse_numeric_purity(cells[2])
+                pi_val = _parse_numeric_purity(cells[3])
+                if not np.isfinite(purity_pct):
+                    continue
                 if len(cells) >= 7:
                     current_mixture = cells[4]
-                synth_rows.append(
-                    {
-                        "source_id": src.source_id,
-                        "record_id": pep_id,
-                        "sequence": "",
-                        "sequence_c_to_n": "",
-                        "length": np.nan,
-                        "synthesis_mode": "batch_fmoc",
-                        "coupling": "gmp_batch_spps",
-                        "temperature_c": np.nan,
-                        "endpoint_type": "gmp_slp_purified_purity",
-                        "numeric_value": purity_pct,
-                        "numeric_unit": "hplc_purity_area_percent",
-                        "binary_label": 0,
-                        "binary_label_meaning": "0=gmp_synthesized,1=gmp_synthesis_failed",
-                        "purified_weight_mg": weight_mg,
-                        "reported_pi": pi_val,
-                        "mixture_id": current_mixture,
-                    }
-                )
+                if pep_id in manufactured_by_id:
+                    existing_mix = str(manufactured_by_id[pep_id]["mixture_id"])
+                    if current_mixture and current_mixture not in existing_mix.split(","):
+                        manufactured_by_id[pep_id]["mixture_id"] = (
+                            f"{existing_mix},{current_mixture}" if existing_mix else current_mixture
+                        )
+                    continue
+                manufactured_by_id[pep_id] = {
+                    "source_id": src.source_id,
+                    "record_id": pep_id,
+                    "sequence": "",
+                    "sequence_c_to_n": "",
+                    "length": np.nan,
+                    "synthesis_mode": "batch_fmoc",
+                    "coupling": "gmp_batch_spps",
+                    "temperature_c": np.nan,
+                    "endpoint_type": "gmp_slp_purified_purity",
+                    "numeric_value": purity_pct,
+                    "numeric_unit": "hplc_purity_area_percent",
+                    "binary_label": 0,
+                    "binary_label_meaning": "0=gmp_synthesized,1=gmp_synthesis_failed",
+                    "purified_weight_mg": weight_mg,
+                    "reported_pi": pi_val,
+                    "mixture_id": current_mixture,
+                }
         elif lbl == "Table 10":
             for idx, tr in enumerate(trs[1:]):
                 cells = [" ".join("".join(c.itertext()).split()) for c in tr.findall("./*")]
@@ -433,8 +444,9 @@ def load_frame001_2022_slps(
                         }
                     )
 
+    synth_rows: list[dict] = list(manufactured_by_id.values())
     # Record the 4 explicitly documented synthesis failures from Oosting et al.
-    for failed_id in ("FRM001P07", "FRM001P08", "FRM001P15", "FRM001P24"):
+    for failed_id in failed_ids:
         synth_rows.append(
             {
                 "source_id": src.source_id,
@@ -534,6 +546,51 @@ def load_ott_2017_melanoma_neovax(
                 "binary_label": 0,
                 "binary_label_meaning": "0=clinical_gmp_manufactured,1=failed",
                 "gene": str(row.get("Gene", "")),
+            }
+        )
+    out_df = pd.DataFrame(rows)
+    meta = {"file_path": str(path), "sha256": file_sha256(path), "parsed_rows": len(out_df)}
+    return out_df, meta
+
+
+def load_keskin_2019_gbm_neovax(
+    cache: datacache.Cache | None = None,
+) -> tuple[pd.DataFrame, dict]:
+    """Download and parse Keskin et al. (Nature 2019) GBM NeoVax SLPs (MOESM5 Table S5)."""
+    cache = cache or default_cache()
+    src = SOURCE_CATALOG["keskin_2019_gbm_neovax"]
+    path = Path(cache.fetch(src.url, filename="keskin_2019_MOESM5_ESM.xlsx", record_provenance=True))
+    raw_df = pd.read_excel(path, header=None, skiprows=4)
+    rows: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    for idx, row in enumerate(raw_df.itertuples(index=False)):
+        if len(row) < 12:
+            continue
+        seq = clean_sequence(row[10])
+        if not is_canonical_peptide(seq) or len(seq) < 10:
+            continue
+        pid = str(row[11]) if pd.notna(row[11]) else f"keskin_{idx}"
+        key = (pid, seq)
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append(
+            {
+                "source_id": src.source_id,
+                "record_id": pid,
+                "sequence": seq,
+                "sequence_c_to_n": seq[::-1],
+                "length": len(seq),
+                "synthesis_mode": "batch_fmoc",
+                "coupling": "gmp_batch_spps",
+                "temperature_c": np.nan,
+                "endpoint_type": "clinical_gmp_slp_manufactured",
+                "numeric_value": 1.0,
+                "numeric_unit": "manufactured_indicator",
+                "binary_label": 0,
+                "binary_label_meaning": "0=clinical_gmp_manufactured,1=failed",
+                "gene": str(row[2]) if pd.notna(row[2]) else "",
+                "pool": str(row[1]) if pd.notna(row[1]) else "",
             }
         )
     out_df = pd.DataFrame(rows)

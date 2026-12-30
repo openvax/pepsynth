@@ -17,4 +17,5 @@ output/
 *.parquet
 *.xlsx
 *.pdf
+!docs/*.pdf
 !tests/data/**

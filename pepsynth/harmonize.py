@@ -21,6 +21,7 @@ from .sources import (
     load_braun_2025_rcc_neovax,
     load_cpad2_amyloid,
     load_frame001_2022_slps,
+    load_keskin_2019_gbm_neovax,
     load_ott_2017_melanoma_neovax,
     load_pepsysco_local,
     load_peptimizer_afps,
@@ -38,6 +39,7 @@ DEFAULT_PUBLIC_SOURCES = (
     "frame001_2022_slps",
     "braun_2025_rcc_neovax",
     "ott_2017_melanoma_neovax",
+    "keskin_2019_gbm_neovax",
     "peptsol_protected",
     "cpad2_amyloid",
 )
@@ -130,6 +132,9 @@ def build_release(
             synth_tables.append(p_df)
         elif sid == "ott_2017_melanoma_neovax":
             p_df, info = load_ott_2017_melanoma_neovax(cache)
+            synth_tables.append(p_df)
+        elif sid == "keskin_2019_gbm_neovax":
+            p_df, info = load_keskin_2019_gbm_neovax(cache)
             synth_tables.append(p_df)
         elif sid == "peptsol_protected":
             sol_df, info = load_peptsol_protected(cache)
