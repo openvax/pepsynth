@@ -8,11 +8,14 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import datacache
 import pandas as pd
+import pyarrow.parquet as pq
 
 from .catalog import SOURCE_CATALOG
+from .publication import publish_files
 from .sources import (
     default_cache,
     file_sha256,
@@ -25,7 +28,6 @@ from .sources import (
     load_keskin_2019_gbm_neovax,
     load_ott_2017_melanoma_neovax,
     load_pepsysco_batch,
-    load_pepsysco_local,
     load_peptimizer_afps,
     load_peptsol_protected,
     load_robinson_2004_deamidation,
@@ -34,7 +36,15 @@ from .sources import (
 )
 from .version import __version__
 
-SCHEMA_VERSION = "0.2.0"
+SCHEMA_VERSION = "0.3.0"
+TABLES = (
+    "sources",
+    "peptides",
+    "synthesis_outcomes",
+    "coupling_steps",
+    "solubility_aggregation",
+    "stability_outcomes",
+)
 
 DEFAULT_PUBLIC_SOURCES = (
     "ai4aggregation_uzh",
@@ -49,7 +59,6 @@ DEFAULT_PUBLIC_SOURCES = (
     "wilhelm_2021_jpt_hla",
     "robinson_2004_deamidation",
     "peptsol_protected",
-    "cpad2_amyloid",
 )
 
 
@@ -60,11 +69,83 @@ class PepsynthRelease:
     root: Path
     manifest: dict
 
-    def table(self, name: str) -> pd.DataFrame:
+    def verified_path(self, name: str) -> Path:
+        """Verify the on-disk digest against the required table manifest."""
+        tables = self.manifest.get("tables")
+        if (
+            name not in TABLES
+            or not isinstance(tables, dict)
+            or not isinstance(tables.get(name), dict)
+        ):
+            raise ValueError(f"Missing manifest entry for {name}")
+        entry = tables[name]
         path = self.root / f"{name}.parquet"
+        if entry.get("file") != path.name or not entry.get("sha256"):
+            raise ValueError(f"Incomplete manifest entry for {name}")
         if not path.exists():
             raise FileNotFoundError(f"Release table '{name}' not found at {path}")
-        return pd.read_parquet(path)
+        if file_sha256(path) != entry["sha256"]:
+            raise ValueError(f"SHA-256 mismatch for {name}")
+        if self.manifest.get("schema_version") == SCHEMA_VERSION:
+            with pq.ParquetFile(path) as table:
+                if (
+                    type(entry.get("rows")) is not int
+                    or entry["rows"] != table.metadata.num_rows
+                    or entry.get("columns") != table.schema_arrow.names
+                ):
+                    raise ValueError(f"Manifest rows or columns disagree with {name}")
+        return path
+
+    def verify(self) -> dict:
+        """Return portable provenance after verifying every table, including unused ones."""
+        if (
+            self.manifest.get("package") != "pepsynth"
+            or not all(
+                isinstance(self.manifest.get(k), str) and self.manifest[k]
+                for k in ("schema_version", "package_version")
+            )
+            or not isinstance(self.manifest.get("sources"), list)
+        ):
+            raise ValueError("Incomplete pepsynth manifest metadata")
+        if self.manifest["schema_version"] not in ("0.1.0", "0.2.0", SCHEMA_VERSION):
+            raise ValueError("Unsupported pepsynth schema version")
+        for name in TABLES:
+            self.verified_path(name)
+        sources = self.manifest["sources"]
+        if not all(isinstance(sid, str) for sid in sources) or len(sources) != len(set(sources)):
+            raise ValueError("Expected unique source IDs in manifest")
+        if self.manifest["schema_version"] == SCHEMA_VERSION:
+            inputs, audit = self.manifest.get("inputs"), self.manifest.get("ingest_audit")
+            if (
+                not isinstance(inputs, dict)
+                or not isinstance(audit, dict)
+                or set(inputs) != set(sources)
+                or set(audit) != set(sources)
+            ):
+                raise ValueError("Missing input provenance in manifest")
+            records = self.sources
+            columns = ["source_id", "raw_inputs", "ingest_audit"]
+            if not set(columns).issubset(records):
+                raise ValueError("Missing provenance columns in sources")
+            if records.source_id.tolist() != sources:
+                raise ValueError("Manifest and source table disagree")
+            for sid, raw_inputs, ingest_audit in records[columns].itertuples(index=False, name=None):
+                if (
+                    not inputs.get(sid)
+                    or inputs[sid] != json.loads(str(raw_inputs))
+                    or audit.get(sid) != json.loads(str(ingest_audit))
+                ):
+                    raise ValueError(f"Manifest and source provenance disagree for {sid}")
+        return {
+            "package_version": self.manifest["package_version"],
+            "schema_version": self.manifest["schema_version"],
+            "sources": self.manifest["sources"],
+            "table_sha256": {name: self.manifest["tables"][name]["sha256"] for name in TABLES},
+        }
+
+    def table(self, name: str) -> pd.DataFrame:
+        """Read one named table as a DataFrame, raising on missing or modified files."""
+        return pd.read_parquet(self.verified_path(name))
 
     @property
     def sources(self) -> pd.DataFrame:
@@ -105,10 +186,25 @@ def build_release(
 ) -> PepsynthRelease:
     """Download, parse, harmonize, and write a versioned Parquet release."""
     out_path = Path(output_dir)
-    out_path.mkdir(parents=True, exist_ok=True)
-    cache = cache or default_cache()
     selected = list(sources) if sources is not None else list(DEFAULT_PUBLIC_SOURCES)
     local_files = local_files or {}
+    if not selected or len(selected) != len(set(selected)):
+        raise ValueError("Select one or more unique source IDs")
+    unknown = set(selected) - SOURCE_CATALOG.keys()
+    if unknown:
+        raise ValueError(f"Unknown source IDs: {sorted(unknown)}")
+    unused = set(local_files) - (set(selected) & {"cpad2_amyloid", "pepsysco_batch"})
+    if unused:
+        raise ValueError(f"Unknown or unused local bindings: {sorted(unused)}")
+    for sid in selected:
+        if SOURCE_CATALOG[sid].requires_local_file and sid not in local_files:
+            raise ValueError(f"{sid} requires --local-file {sid}=PATH")
+    for sid, path in local_files.items():
+        if not Path(path).is_file():
+            raise FileNotFoundError(f"Missing local file for {sid}: {path}")
+    cache = cache or default_cache()
+    inputs: dict[str, list] = {}
+    audit: dict[str, dict] = {}
 
     source_records: list[dict] = []
     synth_tables: list[pd.DataFrame] = []
@@ -117,8 +213,6 @@ def build_release(
     stab_tables: list[pd.DataFrame] = []
 
     for sid in selected:
-        if sid not in SOURCE_CATALOG:
-            raise ValueError(f"Unknown source_id '{sid}'. Available: {sorted(SOURCE_CATALOG)}")
         meta_entry = SOURCE_CATALOG[sid].to_dict()
         if sid == "ai4aggregation_uzh":
             p_df, s_df, info = load_ai4aggregation_uzh(cache)
@@ -148,7 +242,7 @@ def build_release(
             sol_df, info = load_peptsol_protected(cache)
             sol_tables.append(sol_df)
         elif sid == "cpad2_amyloid":
-            sol_df, info = load_cpad2_amyloid(cache)
+            sol_df, info = load_cpad2_amyloid(local_files[sid])
             sol_tables.append(sol_df)
         elif sid == "pepsysco_batch":
             p_df, info = load_pepsysco_batch(cache, local_path=local_files.get(sid))
@@ -163,51 +257,107 @@ def build_release(
         elif sid == "robinson_2004_deamidation":
             st_df, info = load_robinson_2004_deamidation()
             stab_tables.append(st_df)
-        elif sid == "pepsysco_local":
-            if sid not in local_files:
-                raise ValueError("pepsysco_local requires local_files={'pepsysco_local': path}")
-            p_df, info = load_pepsysco_local(local_files[sid])
-            synth_tables.append(p_df)
         else:
             raise ValueError(f"Loader not implemented for source_id '{sid}'")
 
-        meta_entry["raw_sha256"] = info.get("sha256", "")
-        meta_entry["raw_file"] = info.get("file_path", "")
+        inputs[sid] = info.get("inputs") or [
+            {
+                "file": (
+                    sid + Path(local_files[sid]).suffix
+                    if sid in local_files
+                    else Path(info["file_path"]).name
+                ),
+                "sha256": info["sha256"],
+                "origin": "local"
+                if sid in local_files
+                else "bundled"
+                if info["file_path"].startswith("bundled:")
+                else meta_entry["url"],
+            }
+        ]
+        audit[sid] = {k: v for k, v in info.items() if k not in ("inputs", "file_path", "sha256")}
+        meta_entry["raw_inputs"] = json.dumps(inputs[sid], allow_nan=False)
+        meta_entry["ingest_audit"] = json.dumps(audit[sid], allow_nan=False)
         source_records.append(meta_entry)
 
     sources_df = pd.DataFrame(source_records)
     synth_df = (
         pd.concat(synth_tables, ignore_index=True)
         if synth_tables
-        else pd.DataFrame(columns=["source_id", "record_id", "sequence", "length", "endpoint_type", "binary_label"])
+        else pd.DataFrame(
+            columns=[
+                "source_id",
+                "record_id",
+                "sequence",
+                "length",
+                "endpoint_type",
+                "binary_label",
+            ]
+        )
     )
     steps_df = (
         pd.concat(step_tables, ignore_index=True)
         if step_tables
-        else pd.DataFrame(columns=["source_id", "record_id", "step_index_from_cterm", "full_sequence", "is_aggregating_step"])
+        else pd.DataFrame(
+            columns=[
+                "source_id",
+                "record_id",
+                "step_index_from_cterm",
+                "full_sequence",
+                "is_aggregating_step",
+            ]
+        )
     )
     sol_df = (
         pd.concat(sol_tables, ignore_index=True)
         if sol_tables
-        else pd.DataFrame(columns=["source_id", "record_id", "sequence", "length", "assay_type", "binary_label"])
+        else pd.DataFrame(
+            columns=["source_id", "record_id", "sequence", "length", "assay_type", "binary_label"]
+        )
     )
     stab_df = (
         pd.concat(stab_tables, ignore_index=True)
         if stab_tables
-        else pd.DataFrame(columns=["source_id", "record_id", "sequence", "storage_condition", "test_parameter", "raw_values"])
+        else pd.DataFrame(
+            columns=[
+                "source_id",
+                "record_id",
+                "sequence",
+                "storage_condition",
+                "test_parameter",
+                "raw_values",
+            ]
+        )
     )
 
-    # Deduplicated canonical peptides table across all sequence-bearing tables
+    observations = (synth_df, sol_df, steps_df, stab_df)
+    metadata = sources_df.set_index("source_id")
     all_seqs: set[str] = set()
-    for df in (synth_df, sol_df):
-        if "sequence" in df.columns:
-            for s in df["sequence"].dropna().astype(str):
-                if s:
-                    all_seqs.add(s)
-    if "full_sequence" in steps_df.columns:
-        for s in steps_df["full_sequence"].dropna().astype(str):
-            if s:
-                all_seqs.add(s)
+    for df in observations:
+        if df.empty:
+            for column in (
+                "source_id",
+                "record_id",
+                "sequence",
+                "endpoint_type",
+                "length",
+                "binary_label",
+            ):
+                if column not in df:
+                    df[column] = pd.Series(dtype=str)
+        if not df["source_id"].isin(metadata.index).all():
+            raise ValueError("Observation without source metadata")
+        for column in ("doi", "resin", "synthesis_mode", "coupling", "temperature_c"):
+            defaults = df["source_id"].map(metadata[column])
+            if column not in df:
+                df[column] = defaults
+            elif column != "temperature_c":
+                df[column] = df[column].fillna(defaults)
+        key = "full_sequence" if df is steps_df else "sequence"
+        if key not in df:
+            df[key] = None
+        df[key] = df[key].replace("", None)
+        all_seqs.update(s for s in df[key].dropna().unique() if is_canonical_peptide(s))
 
     sorted_seqs = sorted(all_seqs)
     peptides_df = pd.DataFrame(
@@ -220,13 +370,13 @@ def build_release(
     )
 
     seq_to_id = dict(zip(peptides_df["sequence"], peptides_df["peptide_id"], strict=True))
-    if "sequence" in synth_df.columns:
-        synth_df["peptide_id"] = synth_df["sequence"].map(lambda s: seq_to_id.get(str(s), ""))
-    if "sequence" in sol_df.columns:
-        sol_df["peptide_id"] = sol_df["sequence"].map(lambda s: seq_to_id.get(str(s), ""))
-    if "full_sequence" in steps_df.columns:
-        steps_df["peptide_id"] = steps_df["full_sequence"].map(lambda s: seq_to_id.get(str(s), ""))
+    if peptides_df.peptide_id.duplicated().any():
+        raise ValueError("Peptide ID collision")
+    for df in observations:
+        key = "full_sequence" if df is steps_df else "sequence"
+        df["peptide_id"] = df[key].map(seq_to_id)
 
+    out_path.mkdir(parents=True, exist_ok=True)
     tables = {
         "sources": sources_df,
         "peptides": peptides_df,
@@ -236,34 +386,51 @@ def build_release(
         "stability_outcomes": stab_df,
     }
 
-    manifest_tables: dict[str, dict] = {}
-    for name, df in tables.items():
-        fpath = out_path / f"{name}.parquet"
-        df.to_parquet(fpath, index=False)
-        manifest_tables[name] = {
-            "file": fpath.name,
-            "rows": len(df),
-            "columns": list(df.columns),
-            "sha256": file_sha256(fpath),
+    # Finish serialization and verification before replacing a previous release.
+    with TemporaryDirectory(dir=out_path) as temp:
+        stage = Path(temp)
+        manifest_tables: dict[str, dict] = {}
+        for name, df in tables.items():
+            fpath = stage / f"{name}.parquet"
+            df.to_parquet(fpath, index=False)
+            manifest_tables[name] = {
+                "file": fpath.name,
+                "rows": len(df),
+                "columns": list(df.columns),
+                "sha256": file_sha256(fpath),
+            }
+        manifest = {
+            "package": "pepsynth",
+            "package_version": __version__,
+            "schema_version": SCHEMA_VERSION,
+            "built_at_utc": datetime.now(UTC).isoformat(),
+            "sources": selected,
+            "inputs": inputs,
+            "ingest_audit": audit,
+            "tables": manifest_tables,
         }
-
-    manifest = {
-        "package": "pepsynth",
-        "package_version": __version__,
-        "schema_version": SCHEMA_VERSION,
-        "built_at_utc": datetime.now(UTC).isoformat(),
-        "sources": selected,
-        "tables": manifest_tables,
-    }
-    (out_path / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        (stage / "manifest.json").write_text(
+            json.dumps(manifest, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+        )
+        open_release(stage)
+        names = [entry["file"] for entry in manifest_tables.values()] + ["manifest.json"]
+        publish_files({stage / name: out_path / name for name in names})
     return PepsynthRelease(root=out_path, manifest=manifest)
 
 
 def open_release(release_dir: Path | str) -> PepsynthRelease:
-    """Open an existing harmonized pepsynth Parquet release."""
+    """Read a directory's manifest and verify all table digests, without writes.
+
+    Return a PepsynthRelease. Missing inputs raise FileNotFoundError, malformed
+    metadata and digest mismatches raise ValueError.
+    """
     root = Path(release_dir)
     manifest_path = root / "manifest.json"
     if not manifest_path.exists():
         raise FileNotFoundError(f"No manifest.json found in {root}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    return PepsynthRelease(root=root, manifest=manifest)
+    if not isinstance(manifest, dict):
+        raise ValueError("Invalid manifest.json structure")  # noqa: TRY004
+    release = PepsynthRelease(root=root, manifest=manifest)
+    release.verify()
+    return release

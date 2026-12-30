@@ -1,0 +1,7 @@
+include lint.sh test.sh
+include tests/conftest.py tests/wheel_smoke.py tests/data/topiary.json
+include docs/*.md docs/pepsynth-technical-report.pdf
+include docs/figures/fig*.png
+include docs/analysis_v*/analysis_results.json docs/analysis_v*/censoring_audit.json
+include docs/analysis_v*/decision_metrics.json docs/analysis_v*/manifest.json
+include docs/analysis_v*/feature_analysis_report.md

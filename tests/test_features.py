@@ -90,3 +90,28 @@ def test_compute_feature_table_and_legacy_comparator():
     frac_cols = [c for c in df.columns if c.startswith("aa_frac_")]
     assert len(frac_cols) == 20
     assert df.loc[0, frac_cols].sum() == pytest.approx(1.0)
+
+
+def test_validation_and_exact_descriptor_definitions():
+    from pepsynth.data import robinson_sequence_deamidation_profile
+
+    for value in [None, "", " ", "M-X", "ABC", "AC D", 1, float("nan"), "ß"]:
+        with pytest.raises(ValueError):
+            peptide_features(value)
+        with pytest.raises(ValueError, match="Sequence 2"):
+            compute_feature_table(["NA", value])
+    assert peptide_features(" ppp ")["proline_pair_count"] == 2
+    assert peptide_features("MWHC")["oxidation_prone_count"] == 4
+    assert peptide_features("LLLLLLLL")["kd_max_7mer"] == 3.8
+    assert peptide_features("KAAHHAE")["max_uncharged_run"] == 5
+    profile = robinson_sequence_deamidation_profile("NGAQQ")
+    assert profile["asn_minimum_imputed"] and profile["gln_imputed_sites"] == 1
+    assert profile["asn_table_sites"] == 0
+    assert robinson_sequence_deamidation_profile("AN")["asn_imputed_sites"] == 0
+    assert robinson_sequence_deamidation_profile("ANG")["asn_table_sites"] == 1
+
+
+def test_batch_features_reject_single_sequence_and_preserve_empty_schema():
+    with pytest.raises(TypeError, match="list of sequences"):
+        compute_feature_table("ACD")
+    assert compute_feature_table([]).columns.equals(compute_feature_table(["ACD"]).columns)

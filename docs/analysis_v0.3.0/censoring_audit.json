@@ -1,6 +1,6 @@
 {
   "human_null_meta": {
-    "fasta_path": "/Users/iskander/Library/Caches/pyensembl/GRCh38/ensembl115/7bfcfd94f01f85ff92f104180270e9318e4024c0be5320ed745c141d1e42abc3-Homo_sapiens.GRCh38.pep.all.fa.gz",
+    "fasta_path": "7bfcfd94f01f85ff92f104180270e9318e4024c0be5320ed745c141d1e42abc3-Homo_sapiens.GRCh38.pep.all.fa.gz",
     "n_source_proteins": 234079,
     "n_sampled_peptides": 14000,
     "counts_by_length": {

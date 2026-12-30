@@ -1,0 +1,363 @@
+{
+  "package": "pepsynth",
+  "package_version": "0.5.0",
+  "schema_version": "0.3.0",
+  "built_at_utc": "2026-12-30T22:23:26.648218+00:00",
+  "sources": [
+    "ai4aggregation_uzh",
+    "peptimizer_afps",
+    "pepsysco_batch",
+    "truex_2020_neoantigens",
+    "frame001_2022_slps",
+    "braun_2025_rcc_neovax",
+    "ott_2017_melanoma_neovax",
+    "keskin_2019_gbm_neovax",
+    "crg_2023_jpt_stability",
+    "wilhelm_2021_jpt_hla",
+    "robinson_2004_deamidation",
+    "peptsol_protected",
+    "cpad2_amyloid"
+  ],
+  "inputs": {
+    "ai4aggregation_uzh": [
+      {
+        "file": "ai4aggregation_uzh_data_clean.csv",
+        "sha256": "2c696a1c14e30ba36168560a2b8c044b444278afa5d0f33f425c386c4bca421f",
+        "origin": "https://zenodo.org/api/records/14824562/files/uzh_data_clean.csv/content"
+      }
+    ],
+    "peptimizer_afps": [
+      {
+        "file": "peptimizer_synthesis_data.csv",
+        "sha256": "d8f17932a9789b1533a236caf743957c69133573808c40ec5b5e1f4b3044d2f5",
+        "origin": "https://raw.githubusercontent.com/learningmatter-mit/peptimizer/master/dataset/data_synthesis/synthesis_data.csv"
+      }
+    ],
+    "pepsysco_batch": [
+      {
+        "file": "pepsysco_si_002.xlsx",
+        "sha256": "27d95af102a4aa57303cc507963eb38d343e6df10a0414dcb64bf0826b33e56c",
+        "origin": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9280948.1/ao2c02425_si_002.xlsx"
+      }
+    ],
+    "truex_2020_neoantigens": [
+      {
+        "file": "truex_2020_PMC6971261.xml",
+        "sha256": "774df548e923ddbd0733e91ff51b541c75a6bf4f490fdd4174c2e78c6c79b604",
+        "origin": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=PMC6971261&retmode=xml"
+      }
+    ],
+    "frame001_2022_slps": [
+      {
+        "file": "frame001_2022_PMC9322189.xml",
+        "sha256": "26b070f70485d239f976f2cbc822f4e942fe9bc8979078c7e178026b68110a8b",
+        "origin": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=PMC9322189&retmode=xml"
+      }
+    ],
+    "braun_2025_rcc_neovax": [
+      {
+        "file": "braun_2025_MOESM4_ESM.xlsx",
+        "sha256": "c113c42b0773049fe7e3f6b983485d15cd00cb847c6fd5de532cea4c9715d0c1",
+        "origin": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-024-08507-5/MediaObjects/41586_2024_8507_MOESM4_ESM.xlsx"
+      }
+    ],
+    "ott_2017_melanoma_neovax": [
+      {
+        "file": "ott_2017_immunizing_peptides.csv",
+        "sha256": "227968e4d444549e3d90a96efc2ef71fea9541c8007841a556bbb333f1905d9c",
+        "origin": "https://raw.githubusercontent.com/openvax/ott-wu-2017-data/master/immunizing-peptides.csv"
+      }
+    ],
+    "keskin_2019_gbm_neovax": [
+      {
+        "file": "keskin_2019_MOESM5_ESM.xlsx",
+        "sha256": "bcd1806a1d15c9f65c9f469a54e58352bf5e1f200a50043aa0cdfeb5e531520f",
+        "origin": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-018-0792-9/MediaObjects/41586_2018_792_MOESM5_ESM.xlsx"
+      }
+    ],
+    "crg_2023_jpt_stability": [
+      {
+        "file": "crg_si_002.xlsx",
+        "sha256": "bd2eb57fea7795f039f1b2ee9168b1faea60bd02922d74acf5247eba8fda33a0",
+        "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10515110.1/ac3c02269_si_002.xlsx"
+      },
+      {
+        "file": "crg_si_003.xlsx",
+        "sha256": "f1de09f5f92f4efa34602a1e6ae42d5cd131b6a38c8bb2b42581704498f6c6ba",
+        "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10515110.1/ac3c02269_si_003.xlsx"
+      }
+    ],
+    "wilhelm_2021_jpt_hla": [
+      {
+        "file": "wilhelm_2021_MOESM4.xlsx",
+        "sha256": "14987fc732f84b827120103dda7a9f9fc1f82995b861fea2b8b0f8195ac7ca77",
+        "origin": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8184761.1/41467_2021_23713_MOESM4_ESM.xlsx"
+      }
+    ],
+    "robinson_2004_deamidation": [
+      {
+        "file": "bundled:robinson_matrices",
+        "sha256": "3aeb0f3a740df4fb7d434db48fb7a306ebeaa8aaa7b116a4fda71e44e4e2060d",
+        "origin": "bundled"
+      }
+    ],
+    "peptsol_protected": [
+      {
+        "file": "peptsol.parquet",
+        "sha256": "d9a628c152d27ef6b70d1424f151ed394747832c98bb784c065cec54fd633c08",
+        "origin": "https://huggingface.co/datasets/bcg/PeptSol/resolve/main/data/peptsol.parquet"
+      }
+    ],
+    "cpad2_amyloid": [
+      {
+        "file": "cpad2_amyloid.zip",
+        "sha256": "e739178ff0de499fe27c6ec90b031afe5ad4520c5428c4a2d4dfd8253db0bbd6",
+        "origin": "local"
+      }
+    ]
+  },
+  "ingest_audit": {
+    "ai4aggregation_uzh": {
+      "raw_rows": 2847,
+      "excluded_runs": {},
+      "masked_steps": 131,
+      "adjacent_masked_pairs": 14,
+      "step_flags_changed_vs_raw": 18,
+      "interpolation": "linear across C/H and missing values, initial zero, carry last anchor, exclude anchorless runs"
+    },
+    "peptimizer_afps": {
+      "raw_rows": 12600,
+      "excluded_runs": {
+        "incomplete_or_short": 114
+      },
+      "masked_steps": 745,
+      "adjacent_masked_pairs": 58,
+      "step_flags_changed_vs_raw": 54,
+      "interpolation": "linear across C/H and missing values, initial zero, carry last anchor, exclude anchorless runs"
+    },
+    "pepsysco_batch": {
+      "parsed_rows": 1771,
+      "excluded_conflicting_sequences": 0
+    },
+    "truex_2020_neoantigens": {
+      "parsed_rows": 135
+    },
+    "frame001_2022_slps": {
+      "synth_rows": 24,
+      "stability_cells": 209,
+      "applicable_cells": 189
+    },
+    "braun_2025_rcc_neovax": {
+      "parsed_rows": 130
+    },
+    "ott_2017_melanoma_neovax": {
+      "parsed_rows": 98
+    },
+    "keskin_2019_gbm_neovax": {
+      "parsed_rows": 103
+    },
+    "crg_2023_jpt_stability": {
+      "join": "exact canonical sequence, one stability trajectory, all order row links",
+      "raw_order_rows": 149706,
+      "excluded_order_rows": 2085,
+      "order_rows": 147621,
+      "stability_rows": 101903,
+      "matched": 100422,
+      "order_only": 24533,
+      "stability_only": 1481,
+      "ordered_peptides": 124955,
+      "quantified_stability_peptides": 101903
+    },
+    "wilhelm_2021_jpt_hla": {
+      "parsed_rows": 305331
+    },
+    "robinson_2004_deamidation": {
+      "parsed_rows": 685,
+      "checksum_format": "sorted compact JSON [record_id,days] pairs",
+      "validation": "aggregate tolerance checks exclude AmCys row and Asn P mean"
+    },
+    "peptsol_protected": {
+      "raw_rows": 1388
+    },
+    "cpad2_amyloid": {
+      "raw_rows": 2031,
+      "excluded_rows": 0
+    }
+  },
+  "tables": {
+    "sources": {
+      "file": "sources.parquet",
+      "rows": 13,
+      "columns": [
+        "source_id",
+        "name",
+        "domain",
+        "doi",
+        "citation",
+        "license",
+        "url",
+        "synthesis_mode",
+        "resin",
+        "coupling",
+        "temperature_c",
+        "endpoint_description",
+        "requires_local_file",
+        "notes",
+        "raw_inputs",
+        "ingest_audit"
+      ],
+      "sha256": "904d3b5f7d84b22bf6125ad1439f706f818a5e9d14fe0d86e898e57d98adfa67"
+    },
+    "peptides": {
+      "file": "peptides.parquet",
+      "rows": 432950,
+      "columns": [
+        "peptide_id",
+        "sequence",
+        "length",
+        "is_canonical_aa"
+      ],
+      "sha256": "9abcb4d8e3a2a0b60888a9bbe4fcc3866ef18bb8017adce127e835af58aa94d7"
+    },
+    "synthesis_outcomes": {
+      "file": "synthesis_outcomes.parquet",
+      "rows": 433369,
+      "columns": [
+        "source_id",
+        "record_id",
+        "sequence",
+        "sequence_c_to_n",
+        "length",
+        "synthesis_mode",
+        "coupling",
+        "temperature_c",
+        "temperature_source",
+        "endpoint_type",
+        "numeric_value",
+        "numeric_unit",
+        "binary_label",
+        "binary_label_meaning",
+        "first_aggregation_position_from_cterm",
+        "n_aggregating_steps",
+        "gene",
+        "vendor_ge95_purity",
+        "afps_purity_percent",
+        "purification_status",
+        "footnote",
+        "purified_weight_mg",
+        "reported_pi",
+        "mixture_id",
+        "pool",
+        "order_rows",
+        "order_pools",
+        "join_status",
+        "doi",
+        "resin",
+        "peptide_id"
+      ],
+      "sha256": "4ec4648bf459a58512df7ad3d473325b918f8e40c6a5b550f75a4982ea23ffa3"
+    },
+    "coupling_steps": {
+      "file": "coupling_steps.parquet",
+      "rows": 13832,
+      "columns": [
+        "source_id",
+        "record_id",
+        "step_index_from_cterm",
+        "incoming_aa",
+        "grown_sequence",
+        "grown_sequence_c_to_n",
+        "full_sequence",
+        "coupling_agent",
+        "coupling",
+        "temperature_c",
+        "temperature_source",
+        "temp_coupling",
+        "temp_reactor_1",
+        "flow_rate",
+        "first_area",
+        "first_height",
+        "first_width",
+        "first_diff_raw",
+        "first_diff_clean",
+        "aggregation_factor",
+        "is_aggregating_step",
+        "doi",
+        "resin",
+        "synthesis_mode",
+        "peptide_id"
+      ],
+      "sha256": "5dadfd48e7052ddb9e37c3889d7779585dfaca2896bb893067b45b9dace80321"
+    },
+    "solubility_aggregation": {
+      "file": "solubility_aggregation.parquet",
+      "rows": 3244,
+      "columns": [
+        "source_id",
+        "record_id",
+        "sequence",
+        "length",
+        "assay_type",
+        "solvent_or_medium",
+        "temperature_c",
+        "raw_label",
+        "numeric_value",
+        "numeric_unit",
+        "binary_label",
+        "binary_label_meaning",
+        "original_source_id",
+        "peptide_inchikey",
+        "peptide_smiles",
+        "solvent_inchikey",
+        "solvent_kind",
+        "is_lower_bound",
+        "source_location",
+        "doi",
+        "resin",
+        "synthesis_mode",
+        "coupling",
+        "peptide_id"
+      ],
+      "sha256": "fe4a2436c607fb8cd4fe23a31438547bfb6743016bcb5e04911886969ef4070d"
+    },
+    "stability_outcomes": {
+      "file": "stability_outcomes.parquet",
+      "rows": 102797,
+      "columns": [
+        "source_id",
+        "record_id",
+        "sequence",
+        "storage_condition",
+        "time_weeks",
+        "storage_temperature_c",
+        "test_parameter",
+        "measurement_id",
+        "specification",
+        "numeric_unit",
+        "raw_values",
+        "applicable",
+        "stability_rows",
+        "join_status",
+        "log2_intensity_norm_1",
+        "log2_intensity_norm_2",
+        "log2_intensity_norm_3",
+        "log2_intensity_norm_4",
+        "log2_intensity_norm_5",
+        "log2_intensity_norm_6",
+        "length",
+        "numeric_value",
+        "binary_label",
+        "binary_label_meaning",
+        "cluster_id",
+        "cv_log2_intensity",
+        "doi",
+        "resin",
+        "synthesis_mode",
+        "coupling",
+        "temperature_c",
+        "peptide_id"
+      ],
+      "sha256": "2ac36554bcd74b416704abeed67d5ea3e6711e62a956a8cafd85742cb8e8d68b"
+    }
+  }
+}

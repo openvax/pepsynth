@@ -43,9 +43,9 @@ Repository = "https://github.com/openvax/pepsynth"
 Issues = "https://github.com/openvax/pepsynth/issues"
 
 [project.optional-dependencies]
-analysis = ["scikit-learn>=1.5", "scipy>=1.13"]
+analysis = []  # Compatibility with existing installs. Analysis is included in base.
 report = ["matplotlib>=3.9", "reportlab>=4.2"]
-dev = ["build", "matplotlib>=3.9", "pytest>=8", "pytest-cov", "reportlab>=4.2", "ruff", "scikit-learn>=1.5", "scipy>=1.13", "twine", "ty>=1.1,<2"]
+dev = ["build", "pepsynth[report]", "pypdf>=5", "pytest>=8", "pytest-cov", "ruff", "twine", "ty>=1.1,<2"]
 
 [tool.ruff]
 line-length = 100

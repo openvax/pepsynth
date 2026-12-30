@@ -1240,7 +1240,7 @@
           "mean_pos": 0.04104694616254626,
           "mean_neg": 0.011142857142857144,
           "mannwhitney_p": 0.00936384569927743,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.5477849734077297
         },
         {
@@ -1251,7 +1251,7 @@
           "mean_pos": 1.0526315789473684,
           "mean_neg": 0.3,
           "mannwhitney_p": 0.008999956672266,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.5477849734077297
         },
         {
@@ -1262,7 +1262,7 @@
           "mean_pos": 0.1614975676129547,
           "mean_neg": 0.2837750357452532,
           "mannwhitney_p": 0.07731180867379005,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1273,7 +1273,7 @@
           "mean_pos": 1.263157894736842,
           "mean_neg": 1.9,
           "mannwhitney_p": 0.05468826813256179,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1284,7 +1284,7 @@
           "mean_pos": 0.060520812468259806,
           "mean_neg": 0.03931359381359382,
           "mannwhitney_p": 0.08818665573192422,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1295,7 +1295,7 @@
           "mean_pos": 0.7894736842105263,
           "mean_neg": 1.6,
           "mannwhitney_p": 0.07377959176694174,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1306,7 +1306,7 @@
           "mean_pos": 0.10653037853542864,
           "mean_neg": 0.08224164321990408,
           "mannwhitney_p": 0.10681471695169185,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1317,7 +1317,7 @@
           "mean_pos": 0.6585864661654137,
           "mean_neg": 0.5697,
           "mannwhitney_p": 0.10772848095261144,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1328,7 +1328,7 @@
           "mean_pos": 0.4609975492011079,
           "mean_neg": 0.6591785659429138,
           "mannwhitney_p": 0.12427239361387725,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1339,7 +1339,7 @@
           "mean_pos": 0.47368421052631576,
           "mean_neg": 1.1,
           "mannwhitney_p": 0.08755242487582586,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1350,7 +1350,7 @@
           "mean_pos": 0.052341562012516,
           "mean_neg": 0.0729334996726301,
           "mannwhitney_p": 0.12395178798048895,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1361,7 +1361,7 @@
           "mean_pos": 2.789473684210526,
           "mean_neg": 1.9,
           "mannwhitney_p": 0.12317667366250057,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1372,7 +1372,7 @@
           "mean_pos": 2.6315789473684212,
           "mean_neg": 2.0,
           "mannwhitney_p": 0.12373585220108249,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1383,7 +1383,7 @@
           "mean_pos": 397.63157894736844,
           "mean_neg": 665.2,
           "mannwhitney_p": 0.14546374672324924,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1394,7 +1394,7 @@
           "mean_pos": 0.0386915550322005,
           "mean_neg": 0.05961827785740829,
           "mannwhitney_p": 0.1523842736234544,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1405,7 +1405,7 @@
           "mean_pos": -0.07338900185534762,
           "mean_neg": 0.1322112571003875,
           "mannwhitney_p": 0.1909853704997111,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1416,7 +1416,7 @@
           "mean_pos": 0.03416621770086615,
           "mean_neg": -0.037235966891401684,
           "mannwhitney_p": 0.1909853704997111,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1427,7 +1427,7 @@
           "mean_pos": 0.050677171535689645,
           "mean_neg": 0.06318217692130736,
           "mannwhitney_p": 0.1862659862418362,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1438,7 +1438,7 @@
           "mean_pos": 0.056359563133413046,
           "mean_neg": 0.03099739873652917,
           "mannwhitney_p": 0.1968574443084542,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1449,7 +1449,7 @@
           "mean_pos": 0.056359563133413046,
           "mean_neg": 0.03099739873652917,
           "mannwhitney_p": 0.1968574443084542,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1460,7 +1460,7 @@
           "mean_pos": -0.12033156397509748,
           "mean_neg": -0.18731707101272316,
           "mannwhitney_p": 0.20691372777175465,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1471,7 +1471,7 @@
           "mean_pos": 9.526315789473685,
           "mean_neg": 6.7,
           "mannwhitney_p": 0.21907576185613475,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1482,7 +1482,7 @@
           "mean_pos": 8.339987816820335,
           "mean_neg": 8.546513819433384,
           "mannwhitney_p": 0.24193483207418176,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1493,7 +1493,7 @@
           "mean_pos": 0.8642315789473685,
           "mean_neg": 0.76076,
           "mannwhitney_p": 0.2511154956215029,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1504,7 +1504,7 @@
           "mean_pos": 0.03156586686413878,
           "mean_neg": 0.048617304595565465,
           "mannwhitney_p": 0.25048315608968263,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1515,7 +1515,7 @@
           "mean_pos": 0.03156586686413878,
           "mean_neg": 0.048617304595565465,
           "mannwhitney_p": 0.25048315608968263,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1526,7 +1526,7 @@
           "mean_pos": 68.39473684210527,
           "mean_neg": 61.830000000000005,
           "mannwhitney_p": 0.2609548701950305,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1537,7 +1537,7 @@
           "mean_pos": 0.11844177101732536,
           "mean_neg": 0.15599676169241386,
           "mannwhitney_p": 0.27004333521214086,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1548,7 +1548,7 @@
           "mean_pos": 1.6563909774436087,
           "mean_neg": 1.3571428571428572,
           "mannwhitney_p": 0.27004333521214086,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         },
         {
@@ -1559,7 +1559,7 @@
           "mean_pos": 4.842105263157895,
           "mean_neg": 4.2,
           "mannwhitney_p": 0.2688598471395274,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 0.8939717713878843
         }
       ]
@@ -1631,7 +1631,7 @@
           "mean_pos": 0.765468193384224,
           "mean_neg": 0.0789741921005386,
           "mannwhitney_p": 7.542492437782385e-147,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 9.956090017872749e-145
         },
         {
@@ -1642,7 +1642,7 @@
           "mean_pos": 1.22065306122449,
           "mean_neg": 1.0309697358297,
           "mannwhitney_p": 4.4035879002178067e-141,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 2.9063680141437523e-139
         },
         {
@@ -1653,7 +1653,7 @@
           "mean_pos": 0.5282379654151736,
           "mean_neg": -0.07414707831067796,
           "mannwhitney_p": 7.7503929772997e-141,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 3.410172910011868e-139
         },
         {
@@ -1664,7 +1664,7 @@
           "mean_pos": 1.6074881861141403,
           "mean_neg": -0.11080789946140036,
           "mannwhitney_p": 2.7158831937123468e-135,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 8.962414539250744e-134
         },
         {
@@ -1675,7 +1675,7 @@
           "mean_pos": 1.0528457184400477,
           "mean_neg": -0.4807348037958451,
           "mannwhitney_p": 6.485846082833229e-127,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 1.7122633658679726e-125
         },
         {
@@ -1686,7 +1686,7 @@
           "mean_pos": 32.11853871319521,
           "mean_neg": 13.988868940754038,
           "mannwhitney_p": 3.296735278549332e-123,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 7.252817612808531e-122
         },
         {
@@ -1697,7 +1697,7 @@
           "mean_pos": 0.1559832788077063,
           "mean_neg": -0.12626870137642132,
           "mannwhitney_p": 8.14475232327441e-102,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 1.5358675809603173e-100
         },
         {
@@ -1708,7 +1708,7 @@
           "mean_pos": 0.3667856322703106,
           "mean_neg": -0.12234595886858007,
           "mannwhitney_p": 1.2151018144607714e-98,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 2.0049179938602729e-97
         },
         {
@@ -1719,7 +1719,7 @@
           "mean_pos": 0.3497201530278215,
           "mean_neg": -0.12261222812703836,
           "mannwhitney_p": 2.3373568134404717e-93,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 3.4281233263793586e-92
         },
         {
@@ -1730,7 +1730,7 @@
           "mean_pos": 1.167659342444784,
           "mean_neg": 1.0139872494600952,
           "mannwhitney_p": 9.906246470135212e-93,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 1.307624534057848e-91
         },
         {
@@ -1741,7 +1741,7 @@
           "mean_pos": 0.6942379394505894,
           "mean_neg": -0.6034322190875153,
           "mannwhitney_p": 1.8283358562854056e-92,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 2.1940030275424867e-91
         },
         {
@@ -1752,7 +1752,7 @@
           "mean_pos": 0.6262196690986223,
           "mean_neg": -0.6074683669611856,
           "mannwhitney_p": 2.690978797962317e-90,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 2.960076677758549e-89
         },
         {
@@ -1763,7 +1763,7 @@
           "mean_pos": 1.1631729940141418,
           "mean_neg": 1.013872394788467,
           "mannwhitney_p": 1.672932645768179e-87,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 1.6986700710876896e-86
         },
         {
@@ -1774,7 +1774,7 @@
           "mean_pos": 0.6693280365581347,
           "mean_neg": -0.5964824313926648,
           "mannwhitney_p": 7.288372794508366e-86,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 6.702633602649236e-85
         },
         {
@@ -1785,7 +1785,7 @@
           "mean_pos": 0.5751252392612046,
           "mean_neg": -0.6072626367669123,
           "mannwhitney_p": 7.616629093919586e-86,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 6.702633602649236e-85
         },
         {
@@ -1796,7 +1796,7 @@
           "mean_pos": 3.148291135801223,
           "mean_neg": 1.9550125282743984,
           "mannwhitney_p": 2.567812192417395e-82,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 2.1184450587443508e-81
         },
         {
@@ -1807,7 +1807,7 @@
           "mean_pos": 7.824196311882309,
           "mean_neg": 8.743853749858186,
           "mannwhitney_p": 4.357292876418453e-82,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 3.383309762866093e-81
         },
         {
@@ -1818,7 +1818,7 @@
           "mean_pos": 117.9695703370091,
           "mean_neg": 65.73627581631226,
           "mannwhitney_p": 5.255469773636005e-75,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 3.85401116733307e-74
         },
         {
@@ -1829,7 +1829,7 @@
           "mean_pos": 0.15242314734598067,
           "mean_neg": 1.7842868905939615,
           "mannwhitney_p": 1.1256371497308109e-73,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 7.820215987603528e-73
         },
         {
@@ -1840,7 +1840,7 @@
           "mean_pos": 0.2996950069475382,
           "mean_neg": -0.012160794930030272,
           "mannwhitney_p": 2.030249183801396e-71,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 1.3399644613089214e-70
         },
         {
@@ -1851,7 +1851,7 @@
           "mean_pos": 0.5002674352183621,
           "mean_neg": -0.6163977943062323,
           "mannwhitney_p": 5.937182629395876e-70,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 3.731943367048836e-69
         },
         {
@@ -1862,7 +1862,7 @@
           "mean_pos": 0.6271828426026901,
           "mean_neg": -0.6024775583482945,
           "mannwhitney_p": 5.714426062586807e-69,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 3.4286556375520845e-68
         },
         {
@@ -1873,7 +1873,7 @@
           "mean_pos": 0.4892545892886443,
           "mean_neg": 0.3349843418127631,
           "mannwhitney_p": 6.570972118275972e-65,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 3.7711666070105584e-64
         },
         {
@@ -1884,7 +1884,7 @@
           "mean_pos": 0.8898130842862142,
           "mean_neg": 1.0371226880876068,
           "mannwhitney_p": 4.167641190517726e-63,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 2.2922026547847495e-62
         },
         {
@@ -1895,7 +1895,7 @@
           "mean_pos": 0.03999875503147041,
           "mean_neg": -0.16688386568548147,
           "mannwhitney_p": 2.9971576343039215e-58,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 1.5216338758773753e-57
         },
         {
@@ -1906,7 +1906,7 @@
           "mean_pos": 0.03272657143014098,
           "mean_neg": -0.16679251293289987,
           "mannwhitney_p": 1.9614197221966182e-55,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 9.589163086294578e-55
         },
         {
@@ -1917,7 +1917,7 @@
           "mean_pos": 1.644492911668484,
           "mean_neg": 0.9614003590664273,
           "mannwhitney_p": 7.5874175941817e-60,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 4.006156489727937e-59
         },
         {
@@ -1928,7 +1928,7 @@
           "mean_pos": -0.5789156185856533,
           "mean_neg": -0.08765891855382336,
           "mannwhitney_p": 7.312069060201519e-52,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 3.3282521239537943e-51
         },
         {
@@ -1939,7 +1939,7 @@
           "mean_pos": 0.15890504293769908,
           "mean_neg": 0.5621599493292494,
           "mannwhitney_p": 1.4155519562157428e-50,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 6.228428607349268e-50
         },
         {
@@ -1950,7 +1950,7 @@
           "mean_pos": 0.14805960163322854,
           "mean_neg": 0.0671803963724966,
           "mannwhitney_p": 2.7659826351066886e-53,
-          "spearman_rho_continuous": NaN,
+          "spearman_rho_continuous": null,
           "fdr_q": 1.3039632422645818e-52
         }
       ]
