@@ -3,11 +3,8 @@ uncensored human reference proteome null."""
 
 from __future__ import annotations
 
-import glob
 import gzip
-import json
 import math
-import os
 from collections.abc import Callable
 from pathlib import Path
 
@@ -17,23 +14,24 @@ from scipy import stats
 from scipy.spatial.distance import cdist
 
 from .analysis import benjamini_hochberg
+from .evidence import generator, write_json
 from .features import compute_feature_table
 from .harmonize import PepsynthRelease
-from .sources import is_canonical_peptide
+from .sources import file_sha256, is_canonical_peptide
 
 # Plausible vendor and vaccine-pipeline pre-synthesis screening heuristics
 CENSORING_HEURISTICS: dict[str, tuple[str, Callable[[pd.DataFrame], np.ndarray]]] = {
     "kd_max_7mer_gt_2.5": (
         "Peak 7-mer GRAVY > 2.5 (Vaxrank high-priority cutoff)",
-        lambda df: (df["kd_max_7mer"].to_numpy(dtype=float) > 2.5),
+        lambda df: (df["length"].to_numpy() >= 7) & (df["kd_max_7mer"].to_numpy(dtype=float) > 2.5),
     ),
     "kd_max_7mer_gt_1.5": (
         "Peak 7-mer GRAVY > 1.5 (Vaxrank low-priority cutoff)",
-        lambda df: (df["kd_max_7mer"].to_numpy(dtype=float) > 1.5),
+        lambda df: (df["length"].to_numpy() >= 7) & (df["kd_max_7mer"].to_numpy(dtype=float) > 1.5),
     ),
     "kd_cterm_7mer_gt_1.5": (
         "C-terminal 7-mer GRAVY > 1.5",
-        lambda df: (df["kd_cterm_7mer"].to_numpy(dtype=float) > 1.5),
+        lambda df: (df["length"].to_numpy() >= 7) & (df["kd_cterm_7mer"].to_numpy(dtype=float) > 1.5),
     ),
     "kd_mean_gt_0.5": (
         "Mean GRAVY > 0.5 (strongly hydrophobic / transmembrane-like)",
@@ -41,7 +39,7 @@ CENSORING_HEURISTICS: dict[str, tuple[str, Callable[[pd.DataFrame], np.ndarray]]
     ),
     "hplc_retention_gt_80": (
         "Guo RP-HPLC retention sum > 80 (late-eluting / difficult purification)",
-        lambda df: (df["hplc_retention_guo_sum"].to_numpy(dtype=float) > 80.0),
+        lambda df: (df["hplc_retention_guo_sum"].to_numpy(dtype=float).round(8) > 80.0),
     ),
     "cysteine_ge_1": (
         "Contains >= 1 cysteine residue",
@@ -92,10 +90,10 @@ CENSORING_HEURISTICS: dict[str, tuple[str, Callable[[pd.DataFrame], np.ndarray]]
     ),
     "aggrescan_5mer_gt_1.0": (
         "Peak 5-mer AGGRESCAN score > 1.0 (strong beta-aggregation hotspot)",
-        lambda df: (df["aggrescan_a3v_max_5mer"].to_numpy(dtype=float) > 1.0),
+        lambda df: (df["length"].to_numpy() >= 5) & (df["aggrescan_a3v_max_5mer"].to_numpy(dtype=float).round(8) > 1.0),
     ),
     "legacy_vaxrank_ge_2.0": (
-        "Legacy 2016 Vaxrank difficulty score >= 2.0",
+        "Weighted Vaxrank surrogate >= 2.0",
         lambda df: (df["legacy_vaxrank_2016_score"].to_numpy(dtype=float) >= 2.0),
     ),
 }
@@ -118,33 +116,26 @@ OOD_AXES: tuple[str, ...] = (
 )
 
 
+REFERENCE_SHA256 = "7991ab37d09986eefdb5c77032b15370ab0e99918b78f235f3230c0302851c96"
+REFERENCE_NAME = "Homo_sapiens.GRCh38.pep.all.fa.gz"
+REFERENCE_URL = "https://ftp.ensembl.org/pub/release-115/fasta/homo_sapiens/pep/" + REFERENCE_NAME
+
+
 def find_cached_human_proteome_fasta() -> Path:
-    """Locate the highest cached Ensembl GRCh38 protein FASTA on disk."""
-    candidates: list[tuple[int, Path]] = []
-    for root in (
-        os.path.expanduser("~/Library/Caches/pyensembl"),
-        os.path.expanduser("~/.cache/pyensembl"),
-    ):
-        for match in glob.glob(f"{root}/GRCh38/ensembl*/*.pep.all.fa.gz"):
-            p = Path(match)
-            parent = p.parent.name
-            try:
-                rel_num = int(parent.replace("ensembl", ""))
-            except ValueError:
-                rel_num = 0
-            candidates.append((rel_num, p))
-    if not candidates:
-        raise FileNotFoundError(
-            "No cached Ensembl GRCh38 .pep.all.fa.gz found in pyensembl cache directories."
-        )
-    candidates.sort(key=lambda item: item[0])
-    return candidates[-1][1]
+    """Use only the pinned release, or request an explicit file on a clean machine."""
+    for root in ("Library/Caches", ".cache"):
+        folder = Path.home() / root / "pyensembl/GRCh38/ensembl115"
+        for path in sorted(folder.glob("*" + REFERENCE_NAME)):
+            if file_sha256(path) == REFERENCE_SHA256:
+                return path
+    raise FileNotFoundError("No verified Ensembl 115 reference. Supply --proteome-fasta PATH")
 
 
 def load_fasta_proteins(fasta_path: Path | str) -> list[str]:
     """Read canonical protein sequences from a plain or gzipped FASTA file."""
     path = Path(fasta_path)
-    opener = gzip.open if path.suffix == ".gz" else open
+    with path.open("rb") as raw:
+        opener = gzip.open if raw.read(2) == b"\x1f\x8b" else open
     proteins: list[str] = []
     buf: list[str] = []
     with opener(path, "rt", encoding="utf-8", errors="replace") as fh:
@@ -174,10 +165,15 @@ def sample_human_proteome_null(
     path = Path(fasta_path) if fasta_path is not None else find_cached_human_proteome_fasta()
     proteins = load_fasta_proteins(path)
     if not proteins:
-        raise RuntimeError(f"No canonical proteins parsed from {path}")
+        raise ValueError(f"No canonical proteins of at least 35 residues in {path}")
 
     if counts_by_length is None:
         counts_by_length = {6: 2000, 9: 2000, 15: 2000, 20: 2000, 25: 4000, 30: 2000}
+    if not counts_by_length or any(
+        type(k) is not int or type(n) is not int or k <= 0 or n < 0
+        for k, n in counts_by_length.items()
+    ):
+        raise ValueError("Expected positive integer window lengths and nonnegative counts")
 
     rng = np.random.default_rng(seed)
     lengths_arr = np.array([len(p) for p in proteins], dtype=np.int64)
@@ -185,6 +181,8 @@ def sample_human_proteome_null(
 
     for pep_len, n_draw in sorted(counts_by_length.items()):
         eligible = np.flatnonzero(lengths_arr >= pep_len)
+        if not len(eligible):
+            continue
         weights = (lengths_arr[eligible] - pep_len + 1).astype(float)
         weights /= weights.sum()
         seen: set[str] = set()
@@ -202,21 +200,28 @@ def sample_human_proteome_null(
             rows.append({"sequence": pep, "length_bucket": pep_len})
             drawn += 1
 
-    null_df = pd.DataFrame(rows)
+    null_df = pd.DataFrame(rows, columns=["sequence", "length_bucket"])
     feats = compute_feature_table(null_df["sequence"])
     feats["length_bucket"] = null_df["length_bucket"].to_numpy()
+    digest = file_sha256(path)
+    actual = {k: int((null_df.length_bucket == k).sum()) for k in counts_by_length}
     meta = {
-        "fasta_path": str(path),
+        "fasta_sha256": digest,
+        "reference": "Ensembl 115 GRCh38" if digest == REFERENCE_SHA256 else "custom",
+        "fasta_file": REFERENCE_NAME if digest == REFERENCE_SHA256 else path.name,
+        "reference_url": REFERENCE_URL if digest == REFERENCE_SHA256 else None,
+        "requested_by_length": counts_by_length,
+        "shortfall_by_length": {k: n - actual[k] for k, n in counts_by_length.items()},
         "n_source_proteins": len(proteins),
         "n_sampled_peptides": len(feats),
-        "counts_by_length": counts_by_length,
+        "counts_by_length": actual,
         "seed": seed,
     }
     return feats, meta
 
 
 def _nearest_length_bucket(length: int, available: list[int]) -> int:
-    return min(available, key=lambda b: abs(b - length))
+    return min(available, key=lambda b: (abs(b - length), b))
 
 
 def _length_matched_null_rates(
@@ -245,6 +250,8 @@ def extract_dataset_peptide_sets(release: PepsynthRelease) -> dict[str, pd.DataF
     """Return deduplicated sequence DataFrames per dataset for censoring comparisons."""
     synth = release.synthesis_outcomes
     sol = release.solubility_aggregation
+    synth = synth.dropna(subset=["sequence"])
+    sol = sol.dropna(subset=["sequence"])
     sets: dict[str, pd.DataFrame] = {}
 
     for sid in (
@@ -255,7 +262,7 @@ def extract_dataset_peptide_sets(release: PepsynthRelease) -> dict[str, pd.DataF
         "keskin_2019_gbm_neovax",
         "braun_2025_rcc_neovax",
     ):
-        sub = synth[(synth["source_id"] == sid) & (synth["sequence"].astype(str) != "")]
+        sub = synth[(synth["source_id"] == sid) & (synth["sequence"].notna() & (synth["sequence"] != ""))]
         seqs = sorted(set(sub["sequence"].astype(str)))
         if seqs:
             sets[sid] = compute_feature_table(seqs)
@@ -263,13 +270,15 @@ def extract_dataset_peptide_sets(release: PepsynthRelease) -> dict[str, pd.DataF
     # Large JPT ProteomeTools SPOT cohorts (deterministic 8,000-peptide sample for fast exact audit)
     rng = np.random.default_rng(42)
     for ds_key, sid, ep in (
-        ("jpt_proteometools_tryptic", "crg_2023_jpt_stability", "jpt_spot_tryptic_unrecovered"),
+        ("jpt_proteometools_tryptic", "crg_2023_jpt_stability", "crg_filtered_absence"),
         ("jpt_proteometools_hla2", "wilhelm_2021_jpt_hla", "jpt_spot_hla2_unrecovered"),
     ):
         sub = synth[
             (synth["source_id"] == sid)
-            & (synth["endpoint_type"] == ep)
-            & (synth["sequence"].astype(str) != "")
+            & synth["endpoint_type"].isin(
+                [ep, "jpt_spot_tryptic_unrecovered"] if ep == "crg_filtered_absence" else [ep]
+            )
+            & (synth["sequence"].notna() & (synth["sequence"] != ""))
         ]
         seqs = sorted(set(sub["sequence"].astype(str)))
         if seqs:
@@ -305,7 +314,7 @@ def extract_dataset_peptide_sets(release: PepsynthRelease) -> dict[str, pd.DataF
                 synth["source_id"].isin(
                     ["ott_2017_melanoma_neovax", "keskin_2019_gbm_neovax", "braun_2025_rcc_neovax"]
                 )
-                & (synth["sequence"].astype(str) != "")
+                & (synth["sequence"].notna() & (synth["sequence"] != ""))
             ]["sequence"].astype(str)
         )
     )
@@ -330,6 +339,8 @@ def run_censoring_and_coverage_audit(
 ) -> dict:
     """Quantify pre-synthesis censoring, dataset bias, and unseen human SLP space."""
     null_df, null_meta = sample_human_proteome_null(fasta_path)
+    if not null_df.length_bucket.isin([25, 30]).any():
+        raise ValueError("Reference has no eligible 25- or 30-residue windows")
     dataset_sets = extract_dataset_peptide_sets(release)
 
     censoring_rows: list[dict] = []
@@ -340,6 +351,10 @@ def run_censoring_and_coverage_audit(
         expected_rates, _ = _length_matched_null_rates(
             ds_feats["length"].to_numpy(dtype=float), null_df
         )
+        lengths = ds_feats.length.astype(int)
+        available = sorted(null_df.length_bucket.unique().tolist())
+        distances = pd.Series([abs(v - _nearest_length_bucket(v, available)) for v in lengths])
+        included = [key for key, rate in expected_rates.items() if rate >= .02]
         abs_log2_list: list[float] = []
         strongest_depletion = ("", 1.0)
         strongest_enrichment = ("", 1.0)
@@ -352,7 +367,7 @@ def run_censoring_and_coverage_audit(
             # Smoothed log2 fold change with tiny pseudocount for zero-observation cliffs
             eps = 0.5 / max(n_ds, 1)
             ratio = obs_rate / null_rate if null_rate > 0 else float("nan")
-            log2_fc = math.log2((obs_rate + eps) / (null_rate + eps)) if null_rate > 0 else 0.0
+            log2_fc = math.log2((obs_rate + eps) / (null_rate + eps)) if null_rate > 0 else float("nan")
             pval = (
                 float(stats.binomtest(obs_k, n_ds, min(max(null_rate, 1e-6), 1.0 - 1e-6)).pvalue)
                 if n_ds > 0 and null_rate > 0
@@ -383,6 +398,9 @@ def run_censoring_and_coverage_audit(
             {
                 "dataset": ds_name,
                 "n_peptides": n_ds,
+                "included_heuristics": included,
+                "n_included": len(included),
+                "match_distance_counts": {str(d): int(n) for d, n in distances.value_counts().items()},
                 "length_min": int(ds_feats["length"].min()),
                 "length_median": float(ds_feats["length"].median()),
                 "length_max": int(ds_feats["length"].max()),
@@ -400,14 +418,15 @@ def run_censoring_and_coverage_audit(
 
     # Unseen human 25-30 aa SLP space relative to labeled synthesis datasets
     human_slp = null_df[null_df["length_bucket"].isin([25, 30])].reset_index(drop=True)
-    synth = release.synthesis_outcomes
+    synth = release.synthesis_outcomes.dropna(subset=["sequence"])
+    synth = synth[synth.binary_label.isin([0, 1])]
     labeled_synth_seqs = sorted(
         set(
             synth[
                 synth["source_id"].isin(
                     ["ai4aggregation_uzh", "peptimizer_afps", "pepsysco_batch", "truex_2020_neoantigens"]
                 )
-                & (synth["sequence"].astype(str) != "")
+                & (synth["sequence"].notna() & (synth["sequence"] != ""))
             ]["sequence"].astype(str)
         )
     )
@@ -462,7 +481,9 @@ def run_censoring_and_coverage_audit(
         ood_summary.append(
             {
                 "reference_set": ref_name,
-                "n_reference": len(ref_df),
+                "n_reference": len(ref_eval),
+                "n_box_reference": len(ref_df),
+                "n_human": len(human_slp),
                 "internal_nn_p95_radius": radius_95,
                 "human_25_30mer_ood_fraction": ood_frac,
                 "human_25_30mer_outside_p1_p99_box": outside_any_axis,
@@ -518,6 +539,11 @@ def run_censoring_and_coverage_audit(
 
     audit = {
         "human_null_meta": null_meta,
+        "generator": generator("censoring"),
+        "source_release": release.verify(),
+        "matching": "Nearest available length, shorter on ties. Binomial tests condition on estimated weighted reference rates as fixed, clipped to [1e-6, 1-1e-6].",
+        "score_policy": "Only reference rates >= 2%, so included heuristics differ by cohort",
+        "figure5_coordinates": human_slp[["kd_max_7mer", "hplc_retention_guo_sum"]].to_numpy().tolist(),
         "bias_scorecard": sorted(bias_scorecard, key=lambda r: r["mean_abs_log2_bias"]),
         "censoring_matrix": censoring_df.to_dict(orient="records"),
         "ood_coverage_human_25_30mers": ood_summary,
@@ -529,8 +555,6 @@ def run_censoring_and_coverage_audit(
     if output_dir is not None:
         out = Path(output_dir)
         out.mkdir(parents=True, exist_ok=True)
-        (out / "censoring_audit.json").write_text(
-            json.dumps(audit, indent=2, default=str) + "\n", encoding="utf-8"
-        )
+        write_json(out / "censoring_audit.json", audit)
 
     return audit

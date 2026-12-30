@@ -202,9 +202,35 @@ FEATURE_GROUPS: tuple[str, ...] = (
 )
 
 
+FEATURE_VERSION = "0.5.0"
+
+
+def canonical_sequence(value: object) -> str:
+    """Trim and uppercase a string. Reject missing, empty and noncanonical input."""
+    seq = value.strip().upper() if isinstance(value, str) and value.isascii() else ""
+    if not seq or set(seq).difference(STANDARD_AAS):
+        raise ValueError("Expected a nonempty sequence of canonical amino acids")
+    return seq
+
+
+def max_uncharged_run(seq: str) -> int:
+    """Longest run without K, R, D or E. Histidine does not break a run."""
+    return _max_run(seq, frozenset(STANDARD_AAS) - CHARGED_SET)
+
+
+def kd_extrema(seq: str, width: int = 7) -> tuple[float, float]:
+    """Exact integer-tenths sums. Short descriptors use the whole sequence."""
+    k = min(width, len(seq))
+    values = [round(KD_HYDROPATHY[c] * 10) for c in seq]
+    totals = [sum(values[i:i+k]) for i in range(len(seq)-k+1)]
+    return max(totals) / (10*k), min(totals) / (10*k)
+
+
 def _mean_table(seq: str, table: dict[str, float]) -> float:
     if not seq:
         return 0.0
+    if table is KD_HYDROPATHY:
+        return kd_extrema(seq, len(seq))[0]
     return sum(table.get(ch, 0.0) for ch in seq) / len(seq)
 
 
@@ -359,11 +385,10 @@ def charge_patterning_asymmetry(seq: str, window: int = 5) -> float:
 def legacy_vaxrank_2016_score(seq: str) -> float:
     """Weighted scalar summary of Vaxrank's legacy 2016 10-rule manufacturability heuristics.
 
-    Higher = predicted harder to synthesize under Vaxrank's original 2016 JPT rules.
+    Scalar surrogate only. Historical Vaxrank used a lexicographic ordering.
     """
-    if not seq:
-        return 0.0
-    max7, _ = _window_extrema(seq, KD_HYDROPATHY, 7)
+    seq = canonical_sequence(seq)
+    max7, _ = kd_extrema(seq, 7)
     cterm7 = _mean_table(seq[-7:], KD_HYDROPATHY)
     cys = seq.count("C")
     diff_n = int(seq[0] in ("Q", "E", "C"))
@@ -387,7 +412,7 @@ def legacy_vaxrank_2016_score(seq: str) -> float:
 
 def peptide_features(sequence: str) -> dict[str, float]:
     """Compute the full single-peptide feature dictionary for one canonical N-to-C sequence."""
-    seq = str(sequence).strip().upper()
+    seq = canonical_sequence(sequence)
     n = len(seq)
     counts = Counter(seq)
     inv_n = 1.0 / n if n > 0 else 0.0
@@ -400,8 +425,8 @@ def peptide_features(sequence: str) -> dict[str, float]:
             entropy -= p * math.log2(p)
 
     # Windowed hydrophobicity & aggregation scales
-    max7_kd, min7_kd = _window_extrema(seq, KD_HYDROPATHY, 7)
-    max5_kd, _ = _window_extrema(seq, KD_HYDROPATHY, 5)
+    max7_kd, min7_kd = kd_extrema(seq, 7)
+    max5_kd, _ = kd_extrema(seq, 5)
     max6_hw, _ = _window_extrema(seq, HOPP_WOODS, 6)
     max7_beta, _ = _window_extrema(seq, CF_BETA, 7)
     max5_agg, _ = _window_extrema(seq, AGGRESCAN_A3V, 5)
@@ -510,7 +535,7 @@ def peptide_features(sequence: str) -> dict[str, float]:
         "isoelectric_point": pi,
         "distance_from_neutral_pi": abs(pi - 7.0),
         "charge_patterning_asymmetry": charge_patterning_asymmetry(seq),
-        "max_uncharged_run": float(_max_run(seq, frozenset(STANDARD_AAS) - CHARGED_SET)),
+        "max_uncharged_run": float(max_uncharged_run(seq)),
         "boman_index": _mean_table(seq, BOMAN_SCALE),
         # Hydrophobicity, burial, amphipathicity & windows
         "kd_hydrophobicity_mean": _mean_table(seq, KD_HYDROPATHY),
@@ -547,7 +572,7 @@ def peptide_features(sequence: str) -> dict[str, float]:
         "max_beta_branched_run": float(_max_run(seq, BETA_BRANCHED_SET)),
         "beta_branched_pair_count": float(beta_branched_pairs),
         "sterically_hindered_pair_count": float(steric_pairs),
-        "proline_pair_count": float(seq.count("PP")),
+        "proline_pair_count": float(sum(seq.startswith("PP", i) for i in range(n - 1))),
         "max_arginine_run": float(_max_run(seq, frozenset("R"))),
         "aggrescan_a3v_mean": _mean_table(seq, AGGRESCAN_A3V),
         "aggrescan_a3v_max_5mer": max5_agg,
@@ -610,8 +635,17 @@ def peptide_features(sequence: str) -> dict[str, float]:
 
 def compute_feature_table(sequences: Iterable[str]) -> pd.DataFrame:
     """Compute the full single-peptide feature table for an iterable of sequences."""
-    seq_list = [str(s).strip().upper() for s in sequences]
+    if isinstance(sequences, (str, bytes)):
+        raise TypeError("Pass a list of sequences or use peptide_features for one sequence")
+    seq_list = []
+    for i, value in enumerate(sequences, 1):
+        try:
+            seq_list.append(canonical_sequence(value))
+        except ValueError as exc:
+            raise ValueError(f"Sequence {i}: {exc}") from exc
     unique_seqs = list(dict.fromkeys(seq_list))
+    if not unique_seqs:
+        return pd.DataFrame(columns=["sequence", *peptide_features("A")])
     computed = {seq: peptide_features(seq) for seq in unique_seqs}
     rows = [{"sequence": seq, **computed[seq]} for seq in seq_list]
     return pd.DataFrame(rows)

@@ -4,12 +4,11 @@ solubility, stability, and clinical SLP datasets."""
 from __future__ import annotations
 
 import hashlib
-import http.cookiejar
+import json
 import re
-import urllib.parse
-import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
+from collections import Counter
 from pathlib import Path
 
 import datacache
@@ -24,7 +23,7 @@ CANONICAL_AA_RE = re.compile(r"^[ACDEFGHIKLMNPQRSTVWY]+$")
 def default_cache(cache_dir: Path | str | None = None) -> datacache.Cache:
     """Return the shared datacache.Cache instance for pepsynth."""
     if cache_dir is not None:
-        return datacache.Cache(str(cache_dir))
+        return datacache.Cache("pepsynth", cache_root=Path(cache_dir).expanduser())
     return datacache.Cache("pepsynth")
 
 
@@ -39,7 +38,7 @@ def file_sha256(path: Path | str) -> str:
 
 def clean_sequence(raw: object) -> str:
     """Normalize a peptide sequence string to uppercase letters."""
-    if raw is None or (isinstance(raw, float) and np.isnan(raw)):
+    if pd.isna(raw):
         return ""
     s = str(raw).strip().upper()
     s = s.replace("-", "").replace(" ", "")
@@ -48,7 +47,7 @@ def clean_sequence(raw: object) -> str:
 
 def is_canonical_peptide(seq: str) -> bool:
     """Return True if ``seq`` consists solely of the 20 standard amino acids."""
-    return bool(seq) and bool(CANONICAL_AA_RE.match(seq))
+    return bool(seq) and bool(CANONICAL_AA_RE.fullmatch(seq))
 
 
 def interpolate_cys_his_first_diff(subset: pd.DataFrame) -> np.ndarray:
@@ -58,21 +57,14 @@ def interpolate_cys_his_first_diff(subset: pd.DataFrame) -> np.ndarray:
     epimerization, creating a non-aggregation UV broadening artifact.
     Interpolates ``first_diff`` linearly across C/H steps within one synthesis.
     """
-    diffs = subset["first_diff"].to_numpy(dtype=float, copy=True)
-    aas = subset["amino_acid"].astype(str).to_numpy()
-    n = len(diffs)
-    cleaned = diffs.copy()
-    for i in range(n):
-        if aas[i] in ("C", "H"):
-            if n == 1:
-                cleaned[i] = diffs[i]
-            elif i == 0:
-                cleaned[i] = diffs[1] / 2.0
-            elif i == n - 1:
-                cleaned[i] = diffs[n - 2]
-            else:
-                cleaned[i] = 0.5 * (diffs[i - 1] + diffs[i + 1])
-    return cleaned
+    # Use only observed non-C/H anchors. Start at zero before step one,
+    # carry the last valid observation forward and flag anchorless runs.
+    values = subset["first_diff"].to_numpy(dtype=float)
+    masked = subset["amino_acid"].str.strip().str.upper().isin(["C", "H"]).to_numpy()
+    anchors = np.flatnonzero(~masked & np.isfinite(values))
+    if not len(anchors):
+        return np.full(len(values), np.nan)
+    return np.interp(np.arange(len(values)), np.r_[-1, anchors], np.r_[0, values[anchors]])
 
 
 def parse_afps_elongation_table(
@@ -81,6 +73,7 @@ def parse_afps_elongation_table(
     source_id: str,
     serial_prefix: str,
     max_steps: int | None = None,
+    audit: dict | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Normalize an AFPS elongation CSV (UZH or MIT Peptimizer) into
     whole-peptide outcomes and step-level elongation records.
@@ -90,7 +83,11 @@ def parse_afps_elongation_table(
     ``sequence`` is reversed to canonical **N-to-C** orientation while
     preserving ``sequence_c_to_n``.
     """
+    if max_steps is not None and max_steps < 1:
+        raise ValueError("max_steps must be positive")
     df = raw_df.copy()
+    if df["serial"].isna().any() or df["serial"].astype(str).str.strip().eq("").any():
+        raise ValueError("Missing AFPS serial prevents run assignment")
     df["pre_chain_str"] = df["pre-chain"].astype(str).str.strip().str.upper()
     df["aa_str"] = df["amino_acid"].astype(str).str.strip().str.upper()
     df["serial_key"] = serial_prefix + df["serial"].astype(str)
@@ -106,18 +103,26 @@ def parse_afps_elongation_table(
     has_height = "first_height" in df.columns
     has_width = "first_width" in df.columns
 
+    exclusions: Counter[str] = Counter()
+    masked_steps = adjacent = changed = 0
     for serial_key, group in df.groupby("serial_key", sort=False):
         if group["amino_acid"].isna().any() or group["pre-chain"].isna().any():
+            exclusions["missing_sequence"] += 1
             continue
-        valid_aa = group["aa_str"].map(lambda x: len(x) == 1 and x.isalpha())
-        valid_pre = group["pre_chain_str"].map(lambda x: len(x) >= 1 and x.isalpha())
+        valid_aa = group["aa_str"].map(lambda x: isinstance(x, str) and len(x) == 1 and is_canonical_peptide(x))
+        valid_pre = group["pre_chain_str"].map(is_canonical_peptide)
         if not (bool(valid_aa.all()) and bool(valid_pre.all())):
+            exclusions["noncanonical"] += 1
             continue
 
         grown_c_to_n = (group["pre_chain_str"] + group["aa_str"]).tolist()
         final_c_to_n = grown_c_to_n[-1]
         # Keep only complete from-scratch syntheses of length >= 5
         if len(group) != len(final_c_to_n) - 1 or len(final_c_to_n) < 5:
+            exclusions["incomplete_or_short"] += 1
+            continue
+        if grown_c_to_n[:-1] != group["pre_chain_str"].tolist()[1:]:
+            exclusions["discontinuous_chain"] += 1
             continue
 
         sub = group.reset_index(drop=True)
@@ -127,6 +132,13 @@ def parse_afps_elongation_table(
             final_c_to_n = grown_c_to_n[-1]
 
         first_diff_clean = interpolate_cys_his_first_diff(sub)
+        if not np.isfinite(first_diff_clean).any():
+            exclusions["no_valid_anchor"] += 1
+            continue
+        masked = sub["aa_str"].isin(["C", "H"])
+        masked_steps += int(masked.sum())
+        adjacent += int((masked & masked.shift(fill_value=False)).sum())
+        changed += int(((sub["first_diff"] < -0.2) != (first_diff_clean < -0.2)).sum())
         agg_flags = first_diff_clean < -0.2
         seq_n_to_c = final_c_to_n[::-1]
 
@@ -135,15 +147,13 @@ def parse_afps_elongation_table(
             if has_coupling
             else ["afps_standard"]
         )
-        mean_temp = (
-            float(sub["temp_coupling"].mean())
-            if has_temp and sub["temp_coupling"].notna().any()
-            else np.nan
+        # Do not silently substitute a catalog setting for a measured temperature.
+        temp_field = next(
+            (k for k in ("temp_reactor_1", "temp_coupling") if k in sub and sub[k].notna().any()),
+            None,
         )
-        mean_reactor = (
-            float(sub["temp_reactor_1"].mean())
-            if has_reactor_temp and sub["temp_reactor_1"].notna().any()
-            else np.nan
+        temperatures = (
+            sub[temp_field].to_numpy(dtype=float) if temp_field else np.full(len(sub), np.nan)
         )
 
         # First aggregation onset step (1-indexed distance from C-terminal anchor)
@@ -160,7 +170,8 @@ def parse_afps_elongation_table(
                 "length": len(seq_n_to_c),
                 "synthesis_mode": "fast_flow_afps",
                 "coupling": ",".join(coupling_modes),
-                "temperature_c": mean_reactor if np.isfinite(mean_reactor) else mean_temp,
+                "temperature_c": float(np.nanmean(temperatures)) if temp_field else np.nan,
+                "temperature_source": temp_field,
                 "endpoint_type": "on_resin_aggregation",
                 "numeric_value": max_af,
                 "numeric_unit": "aggregation_factor_max_width_minus_height",
@@ -184,6 +195,9 @@ def parse_afps_elongation_table(
                     "grown_sequence_c_to_n": grown_seq_c_to_n,
                     "full_sequence": seq_n_to_c,
                     "coupling_agent": str(row["coupling_agent"]) if has_coupling else "afps_standard",
+                    "coupling": row["coupling_agent"] if has_coupling else None,
+                    "temperature_c": temperatures[idx],
+                    "temperature_source": temp_field if np.isfinite(temperatures[idx]) else None,
                     "temp_coupling": float(row["temp_coupling"]) if has_temp else np.nan,
                     "temp_reactor_1": float(row["temp_reactor_1"]) if has_reactor_temp else np.nan,
                     "flow_rate": float(row["flow_rate"]) if has_flow else np.nan,
@@ -197,6 +211,11 @@ def parse_afps_elongation_table(
                 }
             )
 
+    if audit is not None:
+        audit.update(excluded_runs=dict(exclusions), masked_steps=masked_steps,
+                     adjacent_masked_pairs=adjacent, step_flags_changed_vs_raw=changed,
+                     interpolation="linear across C/H and missing values, initial zero, "
+                                   "carry last anchor, exclude anchorless runs")
     return pd.DataFrame(peptide_rows), pd.DataFrame(step_rows)
 
 
@@ -207,12 +226,13 @@ def load_ai4aggregation_uzh(
     cache = cache or default_cache()
     src = SOURCE_CATALOG["ai4aggregation_uzh"]
     path = Path(cache.fetch(src.url, filename="ai4aggregation_uzh_data_clean.csv", record_provenance=True))
-    raw_df = pd.read_csv(path, index_col=0)
+    raw_df = pd.read_csv(path, index_col=0, keep_default_na=False, na_values=[""])
+    audit: dict = {}
     peptides_df, steps_df = parse_afps_elongation_table(
-        raw_df, source_id=src.source_id, serial_prefix="uzh_"
+        raw_df, audit=audit, source_id=src.source_id, serial_prefix="uzh_"
     )
     meta = {"file_path": str(path), "sha256": file_sha256(path), "raw_rows": len(raw_df)}
-    return peptides_df, steps_df, meta
+    return peptides_df, steps_df, {**meta, **audit}
 
 
 def load_peptimizer_afps(
@@ -222,12 +242,13 @@ def load_peptimizer_afps(
     cache = cache or default_cache()
     src = SOURCE_CATALOG["peptimizer_afps"]
     path = Path(cache.fetch(src.url, filename="peptimizer_synthesis_data.csv", record_provenance=True))
-    raw_df = pd.read_csv(path)
+    raw_df = pd.read_csv(path, keep_default_na=False, na_values=[""])
+    audit: dict = {}
     peptides_df, steps_df = parse_afps_elongation_table(
-        raw_df, source_id=src.source_id, serial_prefix="mit_"
+        raw_df, audit=audit, source_id=src.source_id, serial_prefix="mit_"
     )
     meta = {"file_path": str(path), "sha256": file_sha256(path), "raw_rows": len(raw_df)}
-    return peptides_df, steps_df, meta
+    return peptides_df, steps_df, {**meta, **audit}
 
 
 def _parse_numeric_purity(text: str) -> float:
@@ -324,7 +345,8 @@ def load_truex_2020_neoantigens(
                         "endpoint_type": "afps_purified_purity",
                         "numeric_value": afps_purity,
                         "numeric_unit": "hplc_purity_percent",
-                        "binary_label": int(np.isfinite(afps_purity) and afps_purity < 95.0),
+                        "binary_label": int(afps_purity < 95) if np.isfinite(afps_purity) else None,
+                        "purification_status": "measured" if np.isfinite(afps_purity) else "unmeasured",
                         "binary_label_meaning": "1=afps_purity_below_95pct,0=afps_purity_ge_95pct",
                         "gene": gene,
                         "vendor_ge95_purity": vendor_ge95,
@@ -340,7 +362,11 @@ def load_truex_2020_neoantigens(
                 seq = clean_sequence(seq_raw)
                 if not is_canonical_peptide(seq):
                     continue
+                footnotes = ["".join(node.itertext()).strip() for node in tr.iter("sup")]
+                asp_id = re.sub(r"[a-z]+$", "", asp_id).strip()
                 purity = _parse_numeric_purity(purity_raw)
+                failed = "c" in footnotes
+                measured = np.isfinite(purity)
                 rows.append(
                     {
                         "source_id": src.source_id,
@@ -354,8 +380,10 @@ def load_truex_2020_neoantigens(
                         "endpoint_type": "afps_asp_purity",
                         "numeric_value": purity,
                         "numeric_unit": "hplc_purity_percent",
-                        "binary_label": int(np.isfinite(purity) and purity < 90.0),
-                        "binary_label_meaning": "1=afps_asp_purity_below_90pct,0=afps_asp_purity_ge_90pct",
+                        "purification_status": "failed" if failed else "measured" if measured else "unmeasured",
+                        "footnote": ",".join(footnotes),
+                        "binary_label": 1 if failed else int(purity < 90) if measured else None,
+                        "binary_label_meaning": "1=purification_failed_or_below_90pct,0=measured_ge90pct,null=unmeasured",
                         "gene": "",
                         "vendor_ge95_purity": np.nan,
                         "afps_purity_percent": purity,
@@ -365,6 +393,58 @@ def load_truex_2020_neoantigens(
     out_df = pd.DataFrame(rows)
     meta = {"file_path": str(path), "sha256": file_sha256(path), "parsed_rows": len(out_df)}
     return out_df, meta
+
+
+def parse_frame_stability(trs: list[ET.Element]) -> list[dict]:
+    """Decode Table 10 by physical column, collapsing repeated baseline cells."""
+    spans: dict[tuple[int, int], str] = {}
+    conditions: dict[int, tuple[str, int, float | None]] = {}
+    records: dict[tuple, dict] = {}
+    for i, tr in enumerate(trs):
+        col = 0
+        for cell in tr:
+            while (i, col) in spans:
+                col += 1
+            value = " ".join(" ".join(cell.itertext()).split())
+            for r in range(i, i + int(cell.get("rowspan", "1"))):
+                for c in range(col, col + int(cell.get("colspan", "1"))):
+                    spans[r, c] = value
+            col += int(cell.get("colspan", "1"))
+        test = spans[i, 0]
+        if test.startswith("Part"):
+            conditions.clear()
+            continue
+        if test == "Test":
+            conditions.clear()
+            for c in range(col):
+                name = spans[i, c].replace("−", "-")
+                match = re.fullmatch(r"t\s*=\s*(\d+)\s*w(?:\s*(-?\d+)\s*°C)?", name, re.IGNORECASE)
+                if match and name != spans[i, c-1].replace("−", "-"):
+                    weeks, temp = match.groups()
+                    conditions[c] = (name, int(weeks), float(temp) if temp else None)
+            if not conditions:
+                raise ValueError("Missing FRAME time headers")
+            continue
+        if not conditions:
+            raise ValueError("FRAME result without time headers")
+        identity = spans[i, 1] if spans[i, 1] != test else "FRM001-M1"
+        test = test.replace("Peakratio", "Peak ratio")
+        spec = spans[i, min(conditions)-1]
+        unit = ("u" if test == "Identity" else "%" if "%" in test or "%" in spec
+                else "EU/mL" if "EU/mL" in spec else "mOsm/kg" if "mOsm/kg" in test else None)
+        for c, (name, week, temp) in conditions.items():
+            raw = spans[i, c]
+            key = test, identity, week, temp
+            if key in records:
+                if (records[key]["raw_values"], records[key]["specification"]) != (raw, spec):
+                    raise ValueError(f"Conflicting FRAME measurement {key}")
+                continue
+            records[key] = {"source_id": "frame001_2022_slps", "record_id": f"FRM001_M1_{i}_{c}",
+                                "sequence": None, "storage_condition": name, "time_weeks": week,
+                                "storage_temperature_c": temp, "test_parameter": test,
+                                "measurement_id": identity, "specification": spec, "numeric_unit": unit,
+                                "raw_values": raw, "applicable": raw.lower() not in ("n/a", "")}
+    return list(records.values())
 
 
 def load_frame001_2022_slps(
@@ -430,19 +510,7 @@ def load_frame001_2022_slps(
                     "mixture_id": current_mixture,
                 }
         elif lbl == "Table 10":
-            for idx, tr in enumerate(trs[1:]):
-                cells = [" ".join("".join(c.itertext()).split()) for c in tr.findall("./*")]
-                if len(cells) >= 3:
-                    stab_rows.append(
-                        {
-                            "source_id": src.source_id,
-                            "record_id": f"FRM001_M1_stab_{idx}",
-                            "sequence": "",
-                            "storage_condition": cells[0],
-                            "test_parameter": cells[1] if len(cells) > 1 else "",
-                            "raw_values": " | ".join(cells[2:]),
-                        }
-                    )
+            stab_rows.extend(parse_frame_stability(trs))
 
     synth_rows: list[dict] = list(manufactured_by_id.values())
     # Record the 4 explicitly documented synthesis failures from Oosting et al.
@@ -470,7 +538,8 @@ def load_frame001_2022_slps(
 
     synth_df = pd.DataFrame(synth_rows)
     stab_df = pd.DataFrame(stab_rows)
-    meta = {"file_path": str(path), "sha256": file_sha256(path), "synth_rows": len(synth_df)}
+    meta = {"file_path": str(path), "sha256": file_sha256(path), "synth_rows": len(synth_df),
+            "stability_cells": len(stab_rows), "applicable_cells": sum(r["applicable"] for r in stab_rows)}
     return synth_df, stab_df, meta
 
 
@@ -481,7 +550,7 @@ def load_braun_2025_rcc_neovax(
     cache = cache or default_cache()
     src = SOURCE_CATALOG["braun_2025_rcc_neovax"]
     path = Path(cache.fetch(src.url, filename="braun_2025_MOESM4_ESM.xlsx", record_provenance=True))
-    raw_df = pd.read_excel(path, sheet_name="In Vitro")
+    raw_df = pd.read_excel(path, keep_default_na=False, na_values=[""], sheet_name="In Vitro")
     rows: list[dict] = []
     seen: set[tuple[str, str]] = set()
     for idx, row in enumerate(raw_df.to_dict(orient="records")):
@@ -524,7 +593,7 @@ def load_ott_2017_melanoma_neovax(
     cache = cache or default_cache()
     src = SOURCE_CATALOG["ott_2017_melanoma_neovax"]
     path = Path(cache.fetch(src.url, filename="ott_2017_immunizing_peptides.csv", record_provenance=True))
-    raw_df = pd.read_csv(path)
+    raw_df = pd.read_csv(path, keep_default_na=False, na_values=[""])
     rows: list[dict] = []
     for idx, row in enumerate(raw_df.to_dict(orient="records")):
         seq = clean_sequence(row.get("Immunizing peptide sequence"))
@@ -560,7 +629,7 @@ def load_keskin_2019_gbm_neovax(
     cache = cache or default_cache()
     src = SOURCE_CATALOG["keskin_2019_gbm_neovax"]
     path = Path(cache.fetch(src.url, filename="keskin_2019_MOESM5_ESM.xlsx", record_provenance=True))
-    raw_df = pd.read_excel(path, header=None, skiprows=4)
+    raw_df = pd.read_excel(path, keep_default_na=False, na_values=[""], header=None, skiprows=4)
     rows: list[dict] = []
     seen: set[tuple[str, str]] = set()
     for idx, row in enumerate(raw_df.itertuples(index=False)):
@@ -634,6 +703,8 @@ def load_peptsol_protected(
                 "binary_label": binary,
                 "binary_label_meaning": "1=insoluble_or_sparingly_soluble,0=soluble_or_partially_soluble",
                 "original_source_id": str(row.get("source_id", "")),
+                **{key: row.get(key) for key in ("peptide_inchikey", "peptide_smiles",
+                    "solvent_inchikey", "solvent_kind", "is_lower_bound", "source_location")},
             }
         )
     out_df = pd.DataFrame(rows)
@@ -641,60 +712,38 @@ def load_peptsol_protected(
     return out_df, meta
 
 
-def _fetch_cpad2_zip(cache: datacache.Cache) -> Path:
-    """Download and cache the IIT Madras CPAD 2.0 bulk academic archive."""
-    dest = Path(cache.local_path("cpad2_all.zip"))
-    if dest.exists() and dest.stat().st_size > 100_000:
-        return dest
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    cj = http.cookiejar.CookieJar()
-    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
-    opener.addheaders = [
-        ("User-Agent", "pepsynth/0.1"),
-        ("Referer", "https://web.iitm.ac.in/bioinfo2/cpad2/downloadall"),
-    ]
-    html = opener.open(
-        "https://web.iitm.ac.in/bioinfo2/cpad2/downloadall", timeout=20
-    ).read().decode("utf-8", errors="replace")
-    m = re.search(r"name=['\"]csrfmiddlewaretoken['\"] value=['\"]([^'\"]+)", html)
-    if m is None:
-        raise RuntimeError("Could not resolve CPAD 2.0 download token")
-    payload = urllib.parse.urlencode(
-        {
-            "csrfmiddlewaretoken": m.group(1),
-            "check": "ok",
-            "name": "PIRL-UNC pepsynth",
-            "org": "University of North Carolina at Chapel Hill",
-        }
-    ).encode()
-    body = opener.open(
-        "https://web.iitm.ac.in/bioinfo2/cpad2/download_dataset/", data=payload, timeout=40
-    ).read()
-    if len(body) < 100_000:
-        raise RuntimeError(f"Unexpected CPAD 2.0 download payload ({len(body)} bytes)")
-    tmp = dest.with_suffix(".zip.part")
-    tmp.write_bytes(body)
-    tmp.replace(dest)
-    return dest
+def read_workbook(source, label: str, *, sheet: int | str = 0, skiprows: int = 0) -> pd.DataFrame:
+    """Read an XLSX input without treating the literal peptide NA as missing."""
+    try:
+        return pd.read_excel(
+            source, engine="openpyxl", sheet_name=sheet, skiprows=skiprows,
+            keep_default_na=False, na_values=[""],
+        )
+    except (zipfile.BadZipFile, KeyError, ValueError, ET.ParseError, OSError) as exc:
+        raise ValueError(f"Invalid {label} workbook: {exc}") from exc
 
 
-def load_cpad2_amyloid(
-    cache: datacache.Cache | None = None,
-) -> tuple[pd.DataFrame, dict]:
-    """Download and parse CPAD 2.0 experimentally validated amyloid/non-amyloid peptides."""
-    cache = cache or default_cache()
+def load_cpad2_amyloid(local_path: Path | str) -> tuple[pd.DataFrame, dict]:
+    """Read a user-provided CPAD archive without contacting the provider."""
     src = SOURCE_CATALOG["cpad2_amyloid"]
-    zip_path = _fetch_cpad2_zip(cache)
+    zip_path = Path(local_path)
+    if not zipfile.is_zipfile(zip_path):
+        raise ValueError("Invalid CPAD ZIP archive")
     with zipfile.ZipFile(zip_path) as zf:
-        member = next(n for n in zf.namelist() if "aggregating peptides" in n.lower())
-        with zf.open(member) as fh:
-            raw_df = pd.read_excel(fh)
+        members = [n for n in zf.namelist() if "aggregating peptides" in n.lower()
+                   and n.lower().endswith(".xlsx")]
+        if len(members) != 1 or zf.testzip() is not None:
+            raise ValueError("Invalid CPAD archive contents")
+        with zf.open(members[0]) as fh:
+            raw_df = read_workbook(fh, "CPAD")
 
-    # Identify sequence & classification columns robustly
-    cols_lower = {c.lower().strip(): c for c in raw_df.columns}
-    seq_col = next(c for k, c in cols_lower.items() if "peptide" in k or "seq" in k)
-    cls_col = next(c for k, c in cols_lower.items() if "class" in k or "amyloid" in k or "agg" in k)
-    id_col = next((c for k, c in cols_lower.items() if "entry" in k or "id" in k), None)
+    # Columns such as "Protein Sequence" and "Amyloid Structure" are distinct.
+    columns = {str(c).strip().lower(): c for c in raw_df.columns}
+    seq_col = next((columns[k] for k in ("peptide", "peptide sequence", "sequence") if k in columns), None)
+    cls_col = next((columns[k] for k in ("classification", "class", "amyloid") if k in columns), None)
+    if not seq_col or not cls_col:
+        raise ValueError("Missing CPAD sequence or classification column")
+    id_col = next((columns[k] for k in ("entry", "entry id", "id") if k in columns), None)
 
     rows: list[dict] = []
     for idx, row in enumerate(raw_df.to_dict(orient="records")):
@@ -702,16 +751,17 @@ def load_cpad2_amyloid(
         if not is_canonical_peptide(seq) or len(seq) < 3:
             continue
         raw_cls = str(row.get(cls_col, "")).strip().lower()
-        if "non" in raw_cls:
+        if raw_cls in ("non-amyloid", "non amyloid", "nonamyloid", "non-aggregating",
+                       "0", "negative", "no"):
             binary = 0
-        elif "amyloid" in raw_cls or raw_cls in ("1", "positive", "yes", "aggregating"):
+        elif raw_cls in ("amyloid", "1", "positive", "yes", "aggregating"):
             binary = 1
         else:
             continue
         rows.append(
             {
                 "source_id": src.source_id,
-                "record_id": str(row.get(id_col, f"cpad2_{idx}")) if id_col else f"cpad2_{idx}",
+                "record_id": str(row[id_col]) if id_col and pd.notna(row[id_col]) else f"cpad2_{idx}",
                 "sequence": seq,
                 "length": len(seq),
                 "assay_type": "solution_amyloid_aggregation",
@@ -726,7 +776,10 @@ def load_cpad2_amyloid(
             }
         )
     out_df = pd.DataFrame(rows)
-    meta = {"file_path": str(zip_path), "sha256": file_sha256(zip_path), "raw_rows": len(raw_df)}
+    if out_df.empty:
+        raise ValueError("No eligible CPAD records")
+    meta = {"file_path": str(zip_path), "sha256": file_sha256(zip_path), "raw_rows": len(raw_df),
+            "excluded_rows": len(raw_df) - len(out_df)}
     return out_df, meta
 
 
@@ -751,18 +804,25 @@ def load_pepsysco_batch(
         cache = cache or default_cache()
         p = Path(cache.fetch(src.url, filename="pepsysco_si_002.xlsx", record_provenance=True))
 
-    df = pd.read_excel(p, sheet_name="S2", skiprows=1)
+    df = read_workbook(p, "PepSySco", sheet="S2", skiprows=1)
     rows: list[dict] = []
-    seen: set[str] = set()
+    seen: dict[str, int] = {}
+    conflicts: set[str] = set()
+    if not {"peptide", "label"} <= set(df.columns):
+        raise ValueError("Missing PepSySco peptide or label column")
     for idx, row in enumerate(df.to_dict(orient="records")):
         seq = clean_sequence(row.get("peptide"))
-        if not is_canonical_peptide(seq) or seq in seen:
+        if not is_canonical_peptide(seq):
             continue
-        seen.add(seq)
         raw_lbl = row.get("label")
-        if raw_lbl is None or not np.isfinite(float(raw_lbl)):
+        if raw_lbl not in (0, 1, "0", "1"):
             continue
-        succeeded = int(float(raw_lbl) >= 0.5)
+        succeeded = int(raw_lbl)
+        if seq in seen:
+            if seen[seq] != succeeded:
+                conflicts.add(seq)
+            continue
+        seen[seq] = succeeded
         rows.append(
             {
                 "source_id": src.source_id,
@@ -777,11 +837,14 @@ def load_pepsysco_batch(
                 "numeric_value": float(succeeded),
                 "numeric_unit": "ms1_abundance_ratio_gt_50pct",
                 "binary_label": 1 - succeeded,
-                "binary_label_meaning": "1=synthesis_failed_ms1_lt_50pct,0=synthesis_succeeded",
+                "binary_label_meaning": "1=ms1_did_not_pass,0=ms1_pass",
             }
         )
-    out_df = pd.DataFrame(rows)
-    return out_df, {"file_path": str(p), "sha256": file_sha256(p), "parsed_rows": len(out_df)}
+    out_df = pd.DataFrame([r for r in rows if r["sequence"] not in conflicts])
+    if out_df.empty:
+        raise ValueError("No eligible PepSySco records")
+    return out_df, {"file_path": str(p), "sha256": file_sha256(p), "parsed_rows": len(out_df),
+                    "excluded_conflicting_sequences": len(conflicts)}
 
 
 def load_pepsysco_local(path: Path | str) -> tuple[pd.DataFrame, dict]:
@@ -792,14 +855,14 @@ def load_pepsysco_local(path: Path | str) -> tuple[pd.DataFrame, dict]:
 def load_crg_2023_jpt_stability(
     cache: datacache.Cache | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
-    """Download and parse CRG 124k ProteomeTools JPT SPOT recovery & 21-day stability.
+    """Download and parse CRG order membership & 21-day stability.
 
     Fetches both ``ac3c02269_si_002.xlsx`` (124,955 ordered JPT ProteomeTools
     tryptic peptides) and ``ac3c02269_si_003.xlsx`` (101,903 quantified 21-day
     aqueous stability trajectories at 4 C in 0.1% formic acid) from NIH/NLM PMC
     Open Access S3 (PMC10515110.1).
 
-    Returns ``(jpt_tryptic_recovery_df, crg_stability_df, meta)``.
+    Returns ``(order_membership_df, crg_stability_df, meta)``.
     """
     import openpyxl
 
@@ -810,20 +873,24 @@ def load_crg_2023_jpt_stability(
     p_si3 = Path(cache.fetch(src.url, filename="crg_si_003.xlsx", record_provenance=True))
 
     # 1. Ordered JPT ProteomeTools tryptic peptide sequences
-    ordered_pool: dict[str, str] = {}
+    ordered_pool: dict[str, list[tuple[int, str]]] = {}
     wb2 = openpyxl.load_workbook(p_si2, read_only=True, data_only=True)
     ws2 = wb2["Peptides"]
-    for idx, row in enumerate(ws2.iter_rows(values_only=True)):
-        if idx <= 2 or len(row) < 4 or not row[3]:
+    raw_orders = 0
+    for idx, row in enumerate(ws2.iter_rows(values_only=True, max_col=4)):
+        if idx <= 2 or row[3] == "Sequence":
+            continue
+        raw_orders += 1
+        if not row[3]:
             continue
         seq = clean_sequence(row[3])
-        if is_canonical_peptide(seq) and seq not in ordered_pool:
-            ordered_pool[seq] = str(row[1] or "").strip()
+        if is_canonical_peptide(seq):
+            ordered_pool.setdefault(seq, []).append((idx + 1, str(row[1] or "").strip()))
     wb2.close()
 
     # 2. Quantified 21-day aqueous stability trajectories (6 timepoints @ 3.5-day intervals)
     stab_rows: list[dict] = []
-    detected_seqs: set[str] = set()
+    stability_links: dict[str, list[int]] = {}
     wb3 = openpyxl.load_workbook(p_si3, read_only=True, data_only=True)
     ws3 = wb3["filtered-master-table-stability"]
     cluster_names = {1: "noisy_unstable", 2: "degrading_unstable", 3: "stable"}
@@ -831,10 +898,13 @@ def load_crg_2023_jpt_stability(
         if idx <= 3 or len(row) < 92 or not row[1]:
             continue
         seq = clean_sequence(row[1])
-        if not is_canonical_peptide(seq) or seq in detected_seqs:
+        if not is_canonical_peptide(seq):
             continue
-        detected_seqs.add(seq)
-        cl = int(row[91]) if row[91] is not None else -1
+        stability_links.setdefault(seq, []).append(idx + 1)
+        if len(stability_links[seq]) > 1:
+            raise ValueError(f"Duplicate CRG trajectory on rows {stability_links[seq]}")
+        cluster = row[91]
+        cl = int(cluster) if cluster in (1, 2, 3, "1", "2", "3") else -1
         t1 = float(row[79]) if row[79] is not None else np.nan
         t6 = float(row[84]) if row[84] is not None else np.nan
         delta_21d = t6 - t1 if np.isfinite(t1) and np.isfinite(t6) else np.nan
@@ -843,11 +913,15 @@ def load_crg_2023_jpt_stability(
             {
                 "source_id": src.source_id,
                 "record_id": f"crg_stab_{idx}",
+                "stability_rows": stability_links[seq],
+                "join_status": "matched" if seq in ordered_pool else "stability_only",
+                **{f"log2_intensity_norm_{j}": v for j, v in enumerate(row[79:85], 1)},
                 "sequence": seq,
                 "length": len(seq),
                 "storage_condition": "4C_water_0.1pct_FA_21d_polypropylene",
+                "storage_temperature_c": 4.0,
                 "test_parameter": "aqueous_21d_lcms_stability_cluster",
-                "raw_values": cluster_names.get(cl, str(cl)),
+                "raw_values": cluster_names.get(cl, str(cluster)),
                 "numeric_value": delta_21d,
                 "numeric_unit": "log2_intensity_delta_21d",
                 "binary_label": int(cl in (1, 2)) if cl in (1, 2, 3) else -1,
@@ -860,8 +934,8 @@ def load_crg_2023_jpt_stability(
 
     # 3. JPT SPOT tryptic synthesis/recovery table (ordered vs recovered in si_003)
     rec_rows: list[dict] = []
-    for idx, (seq, pool_name) in enumerate(ordered_pool.items()):
-        recovered = seq in detected_seqs
+    for idx, (seq, links) in enumerate(ordered_pool.items()):
+        recovered = seq in stability_links
         rec_rows.append(
             {
                 "source_id": src.source_id,
@@ -872,12 +946,15 @@ def load_crg_2023_jpt_stability(
                 "synthesis_mode": "jpt_spot_cellulose",
                 "coupling": "jpt_spot_fmoc",
                 "temperature_c": np.nan,
-                "endpoint_type": "jpt_spot_tryptic_unrecovered",
+                "endpoint_type": "crg_filtered_absence",
                 "numeric_value": float(not recovered),
-                "numeric_unit": "unrecovered_indicator",
+                "numeric_unit": "filtered_absence_indicator",
                 "binary_label": int(not recovered),
-                "binary_label_meaning": "1=missing_from_crg_lcms_recovery,0=recovered",
-                "pool": pool_name,
+                "binary_label_meaning": "1=absent_from_filtered_stability_table,0=present",
+                "pool": links[0][1],
+                "order_rows": [n for n, _ in links],
+                "order_pools": [pool for _, pool in links],
+                "join_status": "matched" if recovered else "order_only",
             }
         )
 
@@ -886,6 +963,16 @@ def load_crg_2023_jpt_stability(
     meta = {
         "file_path": str(p_si3),
         "sha256": file_sha256(p_si3),
+        "inputs": [{"file": p_si2.name, "sha256": file_sha256(p_si2), "url": si2_url},
+                   {"file": p_si3.name, "sha256": file_sha256(p_si3), "url": src.url}],
+        "join": "exact canonical sequence, one stability trajectory, all order row links",
+        "raw_order_rows": raw_orders,
+        "excluded_order_rows": raw_orders - sum(map(len, ordered_pool.values())),
+        "order_rows": sum(map(len, ordered_pool.values())),
+        "stability_rows": sum(map(len, stability_links.values())),
+        "matched": len(ordered_pool.keys() & stability_links.keys()),
+        "order_only": len(ordered_pool.keys() - stability_links.keys()),
+        "stability_only": len(stability_links.keys() - ordered_pool.keys()),
         "ordered_peptides": len(rec_df),
         "quantified_stability_peptides": len(stab_df),
     }
@@ -962,7 +1049,7 @@ def load_wilhelm_2021_jpt_hla(
 
 
 def load_robinson_2004_deamidation() -> tuple[pd.DataFrame, dict]:
-    """Return all 685 verified Robinson & Robinson (2004) pentapeptide deamidation half-lives."""
+    """Return all 685 transcribed Robinson & Robinson (2004) pentapeptide deamidation half-lives."""
     from .data.robinson_deamidation import (
         ROBINSON_ASN_HALF_LIFE_DAYS,
         ROBINSON_GLN_HALF_LIFE_DAYS,
@@ -1009,4 +1096,8 @@ def load_robinson_2004_deamidation() -> tuple[pd.DataFrame, dict]:
             }
         )
     out_df = pd.DataFrame(rows)
-    return out_df, {"file_path": "bundled:pepsynth/data/robinson_deamidation.py", "sha256": "verified_sem_0_errors", "parsed_rows": len(out_df)}
+    entries = sorted((row["record_id"], row["numeric_value"]) for row in rows)
+    digest = hashlib.sha256(json.dumps(entries, separators=(",", ":")).encode()).hexdigest()
+    return out_df, {"file_path": "bundled:robinson_matrices", "sha256": digest,
+                    "parsed_rows": len(out_df), "checksum_format": "sorted compact JSON [record_id,days] pairs",
+                    "validation": "aggregate tolerance checks exclude AmCys row and Asn P mean"}

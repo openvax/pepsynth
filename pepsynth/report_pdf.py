@@ -17,6 +17,7 @@ from reportlab.platypus import (
     HRFlowable,
     Image,
     KeepTogether,
+    PageBreak,
     Paragraph,
     Preformatted,
     SimpleDocTemplate,
@@ -40,30 +41,26 @@ HEADER_BG = colors.HexColor("#1b365d")
 CONTENT_WIDTH = 6.7 * inch
 
 
-class SectionBookmark(Flowable):
-    """Zero-height flowable signaling a heading bookmark and outline entry."""
+class SectionHeading(Paragraph):
+    """Bookmark the actual paragraph only after ReportLab places it."""
 
-    def __init__(self, anchor: str, title: str, level: int = 0) -> None:
-        super().__init__()
-        self.anchor = anchor
+    def __init__(self, title: str, style: ParagraphStyle, level: int):
+        super().__init__(html.escape(title), style)
+        self.anchor = _slugify(title)
         self.title = title
         self.level = level
-        self.width = 0.0
-        self.height = 0.0
-
-    def draw(self) -> None:
-        pass
 
 
 class ReportDocTemplate(SimpleDocTemplate):
     """Two-pass SimpleDocTemplate recording exact section page numbers & PDF outlines."""
 
-    def __init__(self, filename: str, page_map: dict[str, int], **kwargs) -> None:
+    def __init__(self, filename: str, page_map: dict[str, int], report_date: str, **kwargs) -> None:
         super().__init__(filename, **kwargs)
         self.page_map = page_map
+        self.report_date = report_date
 
     def afterFlowable(self, flowable: Flowable) -> None:
-        if isinstance(flowable, SectionBookmark):
+        if isinstance(flowable, SectionHeading):
             self.canv.bookmarkPage(flowable.anchor)
             self.canv.addOutlineEntry(flowable.title, flowable.anchor, level=flowable.level, closed=False)
             self.page_map[flowable.anchor] = self.page
@@ -374,6 +371,7 @@ def _build_story(
     md_path: Path,
     page_map: dict[str, int],
     styles: dict[str, ParagraphStyle],
+    images: dict[str, Path] | None = None,
 ) -> list[Flowable]:
     lines = md_path.read_text(encoding="utf-8").splitlines()
     base_dir = md_path.parent
@@ -419,7 +417,11 @@ def _build_story(
             roadmap_items = []
             in_roadmap = False
 
-        if not stripped:
+        if stripped == "<!-- page -->":
+            story.append(PageBreak())
+            i += 1
+            continue
+        if not stripped or stripped.startswith("<!--"):
             i += 1
             continue
 
@@ -441,21 +443,17 @@ def _build_story(
 
         if stripped.startswith("## "):
             h2_title = stripped[3:].strip()
-            anchor = _slugify(h2_title)
-            story.append(SectionBookmark(anchor=anchor, title=h2_title, level=0))
-            story.append(Paragraph(html.escape(h2_title), styles["h2"]))
+            story.append(SectionHeading(h2_title, styles["h2"], 0))
             i += 1
             continue
 
         if stripped.startswith("### "):
             h3_title = stripped[4:].strip()
-            anchor = _slugify(h3_title)
             if h3_title == "Contents and Roadmap":
                 in_roadmap = True
                 story.append(Paragraph(html.escape(h3_title), styles["h3"]))
             else:
-                story.append(SectionBookmark(anchor=anchor, title=h3_title, level=1))
-                story.append(Paragraph(html.escape(h3_title), styles["h3"]))
+                story.append(SectionHeading(h3_title, styles["h3"], 1))
             i += 1
             continue
 
@@ -465,7 +463,7 @@ def _build_story(
             # Expect: **Section N: Title** — Description
             m = re.match(r"^\*\*(.+?)\*\*\s*(?:—|-)\s*(.+)$", content)
             if m:
-                sec_lbl = m.group(1).strip()
+                sec_lbl = re.sub(r"\[([^]]+)\]\(#[^)]+\)", r"\1", m.group(1).strip())
                 desc = m.group(2).strip().replace("*", "")
                 sec_num_match = re.match(r"^(Section \d+)", sec_lbl)
                 anchor = h2_anchors.get(sec_num_match.group(1), "") if sec_num_match else ""
@@ -480,19 +478,20 @@ def _build_story(
         if img_match:
             caption = img_match.group(1).strip()
             rel_img = img_match.group(2).strip()
-            img_path = (base_dir / rel_img).resolve()
-            if img_path.exists():
-                ir = ImageReader(str(img_path))
-                iw, ih = ir.getSize()
-                target_w = CONTENT_WIDTH
-                target_h = target_w * (ih / iw)
-                max_h = 5.3 * inch
-                if target_h > max_h:
-                    target_h = max_h
-                    target_w = target_h * (iw / ih)
-                img_flow = Image(str(img_path), width=target_w, height=target_h)
-                cap_flow = Paragraph(f"<b>Figure.</b> {html.escape(caption)}", styles["caption"])
-                story.append(KeepTogether([Spacer(1, 5), img_flow, cap_flow]))
+            img_path = (base_dir / rel_img).resolve() if images is None else images.get(Path(rel_img).name)
+            if img_path is None or not img_path.is_file():
+                raise FileNotFoundError(f"Missing report figure {rel_img}")
+            ir = ImageReader(str(img_path))
+            iw, ih = ir.getSize()
+            target_w = CONTENT_WIDTH
+            target_h = target_w * (ih / iw)
+            max_h = 5.3 * inch
+            if target_h > max_h:
+                target_h = max_h
+                target_w = target_h * (iw / ih)
+            img_flow = Image(str(img_path), width=target_w, height=target_h)
+            cap_flow = Paragraph(html.escape(caption), styles["caption"])
+            story.append(KeepTogether([Spacer(1, 5), img_flow, cap_flow]))
             i += 1
             continue
 
@@ -575,7 +574,7 @@ def _draw_header_footer(canvas, doc) -> None:
             letter[1] - 0.55 * inch,
             f"pepsynth v{__version__} — Empirical Audit of Open Peptide Synthesis Datasets",
         )
-        canvas.drawRightString(letter[0] - 0.9 * inch, letter[1] - 0.55 * inch, "2026-12-30")
+        canvas.drawRightString(letter[0] - 0.9 * inch, letter[1] - 0.55 * inch, doc.report_date)
 
     canvas.setFont("Times-Roman", 8.5)
     canvas.setFillColor(SLATE)
@@ -583,9 +582,10 @@ def _draw_header_footer(canvas, doc) -> None:
     canvas.restoreState()
 
 
-def compile_technical_report_pdf(md_path: Path | str, pdf_path: Path | str) -> Path:
+def compile_technical_report_pdf(md_path: Path | str, pdf_path: Path | str, *, images: dict[str, Path] | None = None) -> Path:
     """Compile Markdown technical report into a two-pass clickable PDF with exact page numbers."""
     src = Path(md_path)
+    stamp = re.search(r"Living Technical Report[^\n]*?(\d{4}-\d{2}-\d{2})", src.read_text(encoding="utf-8"))
     dst = Path(pdf_path)
     dst.parent.mkdir(parents=True, exist_ok=True)
     styles = _build_styles()
@@ -595,6 +595,7 @@ def compile_technical_report_pdf(md_path: Path | str, pdf_path: Path | str) -> P
         doc = ReportDocTemplate(
             str(dst),
             page_map=page_map,
+            report_date=stamp.group(1) if stamp else "",
             pagesize=letter,
             leftMargin=0.9 * inch,
             rightMargin=0.9 * inch,
@@ -603,7 +604,10 @@ def compile_technical_report_pdf(md_path: Path | str, pdf_path: Path | str) -> P
             title=f"pepsynth v{__version__} Technical Report",
             author="OpenVax / PIRL-UNC",
         )
-        story = _build_story(src, page_map, styles)
+        story = _build_story(src, page_map, styles, images)
+        previous = page_map.copy()
         doc.build(story, onFirstPage=_draw_header_footer, onLaterPages=_draw_header_footer)
 
+        if _pass and previous != page_map:
+            raise ValueError("Report pagination changed between passes")
     return dst

@@ -10,15 +10,10 @@ Primary sources:
   * Table 6-3 (p. 83): First-Order Deamidation Half-Times of GlyXxxGlnYyyGly in
     days at pH 7.4, 37.0 C, 0.15 M Tris HCl (18 x 18 = 324 entries).
 
-All 361 Asn and 324 Gln entries were verified programmatically against the
-published column means and standard errors of the mean printed on pages 82-83
-(0/19 and 0/18 column errors).
-
-Note on Asn/Gln flanking residues:
-Robinson's experimental pentapeptide matrices omit Asn (N) and Gln (Q) as
-flanking residues Xxx/Yyy to avoid confounding dual-amide mass shifts. When
-querying N or Q as a flanking neighbor (or terminal boundaries with no neighbor),
-lookup functions fall back cleanly to the published row/column medians.
+Aggregate checks use tolerances, excluding the AmCys row and the Asn P
+mean (8061.7 vs 8300). They cannot verify individual cells. Missing preceding
+neighbors use G, unrepresented contexts use the next-residue median when
+available, then the all-entry median. Profiles omit C-terminal N and Q.
 """
 
 from __future__ import annotations
@@ -65,7 +60,7 @@ ROBINSON_ASN_COL_MEDIAN: dict[str, float] = {
     for j, c in enumerate(ROBINSON_ASN_COLUMNS)
 }
 # Published overall median across non-AmCys canonical entries (Table 6-2 bottom-right: 59.6 days)
-ROBINSON_ASN_OVERALL_MEDIAN: float = 59.6
+ROBINSON_ASN_OVERALL_MEDIAN: float = float(np.median(_ASN_MATRIX))
 
 ROBINSON_GLN_COLUMNS: tuple[str, ...] = (
     "G", "C", "M", "T", "S", "A", "H", "K", "L", "I", "V", "R", "E", "D", "F", "P", "Y", "W",
@@ -105,7 +100,7 @@ ROBINSON_GLN_COL_MEDIAN: dict[str, float] = {
     c: float(np.median([_GLN_MATRIX[i][j] for i in range(len(ROBINSON_GLN_ROWS))]))
     for j, c in enumerate(ROBINSON_GLN_COLUMNS)
 }
-ROBINSON_GLN_OVERALL_MEDIAN: float = 6150.0
+ROBINSON_GLN_OVERALL_MEDIAN: float = float(np.median(_GLN_MATRIX))
 
 
 def robinson_asn_half_life_days(prev_aa: str | None, next_aa: str | None) -> float:
@@ -131,21 +126,34 @@ def robinson_gln_half_life_days(prev_aa: str | None, next_aa: str | None) -> flo
 
 
 def robinson_sequence_deamidation_profile(seq: str) -> dict[str, float]:
-    """Compute exact tripeptide-context Asn and Gln deamidation half-lives and hazards."""
+    """Describe table contexts and imputation separately for N and Q.
+
+    Minima use finite 1000/20000 day model defaults for no eligible sites.
+    The legacy hazard sum is a reciprocal-half-life index, not a rate.
+    """
     s = seq.strip().upper()
     n = len(s)
     asn_t50s: list[float] = []
     gln_t50s: list[float] = []
+    imputed = {"N": [], "Q": []}
     for i, aa in enumerate(s):
-        prev_aa = s[i - 1] if i > 0 else "G"
+        prev_aa = s[i - 1] if i > 0 else None
         next_aa = s[i + 1] if i + 1 < n else None
         if aa == "N" and next_aa is not None:
+            imputed["N"].append(prev_aa is None or (prev_aa, next_aa) not in ROBINSON_ASN_HALF_LIFE_DAYS)
             asn_t50s.append(robinson_asn_half_life_days(prev_aa, next_aa))
         elif aa == "Q" and next_aa is not None:
+            imputed["Q"].append(prev_aa is None or (prev_aa, next_aa) not in ROBINSON_GLN_HALF_LIFE_DAYS)
             gln_t50s.append(robinson_gln_half_life_days(prev_aa, next_aa))
 
     all_t50s = asn_t50s + gln_t50s
+    status = {}
+    for key, aa, values in (("asn", "N", asn_t50s), ("gln", "Q", gln_t50s)):
+        status[f"{key}_imputed_sites"] = float(sum(imputed[aa]))
+        status[f"{key}_table_sites"] = float(len(values) - sum(imputed[aa]))
+        status[f"{key}_minimum_imputed"] = float(bool(values) and imputed[aa][values.index(min(values))])
     return {
+        **status,
         "min_asn_deamidation_t50_days": float(min(asn_t50s)) if asn_t50s else 1000.0,
         "min_gln_deamidation_t50_days": float(min(gln_t50s)) if gln_t50s else 20000.0,
         "deamidation_hazard_sum": float(sum(1.0 / t for t in all_t50s)),

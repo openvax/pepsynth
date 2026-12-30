@@ -9,10 +9,10 @@ from pepsynth.censoring import (
     run_censoring_and_coverage_audit,
     sample_human_proteome_null,
 )
-from pepsynth.harmonize import PepsynthRelease, peptide_id_for_sequence
+from pepsynth.harmonize import peptide_id_for_sequence
 
 
-def test_censoring_audit_detects_severe_depletion_against_proteome_null(tmp_path):
+def test_censoring_audit_detects_severe_depletion_against_proteome_null(tmp_path, seal_release):
     # Create a tiny synthetic FASTA containing hydrophobic, Cys-rich, and hydrophilic proteins
     fasta = tmp_path / "mini_proteome.fa"
     fasta.write_text(
@@ -25,17 +25,13 @@ def test_censoring_audit_detects_severe_depletion_against_proteome_null(tmp_path
         encoding="utf-8",
     )
 
-    null_df, meta = sample_human_proteome_null(
-        fasta, counts_by_length={15: 30, 25: 30}, seed=7
-    )
+    null_df, meta = sample_human_proteome_null(fasta, counts_by_length={15: 30, 25: 30}, seed=7)
     assert meta["n_source_proteins"] == 3
     assert len(null_df) >= 20
     assert set(null_df["length_bucket"].unique()) <= {15, 25}
 
     # Build a synthetic "heavily censored" dataset with zero cysteines and low GRAVY
-    censored_seqs = [
-        f"KKDDEESSTTRRGGAA{aa}KKDDEEST" for aa in "KRDESTNQGPKA"
-    ]
+    censored_seqs = [f"KKDDEESSTTRRGGAA{aa}KKDDEEST" for aa in "KRDESTNQGPKA"]
     rel_dir = tmp_path / "rel"
     rel_dir.mkdir()
     pd.DataFrame(
@@ -57,20 +53,39 @@ def test_censoring_audit_detects_severe_depletion_against_proteome_null(tmp_path
         columns=["source_id", "record_id", "sequence", "length", "assay_type", "binary_label"]
     ).to_parquet(rel_dir / "solubility_aggregation.parquet", index=False)
     pd.DataFrame(
-        columns=["source_id", "record_id", "sequence", "storage_condition", "test_parameter", "raw_values"]
+        columns=[
+            "source_id",
+            "record_id",
+            "sequence",
+            "storage_condition",
+            "test_parameter",
+            "raw_values",
+        ]
     ).to_parquet(rel_dir / "stability_outcomes.parquet", index=False)
     pd.DataFrame(
-        [{"peptide_id": peptide_id_for_sequence(s), "sequence": s, "length": len(s), "is_canonical_aa": True} for s in censored_seqs]
+        [
+            {
+                "peptide_id": peptide_id_for_sequence(s),
+                "sequence": s,
+                "length": len(s),
+                "is_canonical_aa": True,
+            }
+            for s in censored_seqs
+        ]
     ).to_parquet(rel_dir / "peptides.parquet", index=False)
     pd.DataFrame([{"source_id": "ott_2017_melanoma_neovax"}]).to_parquet(
         rel_dir / "sources.parquet", index=False
     )
     pd.DataFrame(
-        columns=["source_id", "record_id", "step_index_from_cterm", "full_sequence", "is_aggregating_step"]
+        columns=[
+            "source_id",
+            "record_id",
+            "step_index_from_cterm",
+            "full_sequence",
+            "is_aggregating_step",
+        ]
     ).to_parquet(rel_dir / "coupling_steps.parquet", index=False)
-    (rel_dir / "manifest.json").write_text('{"schema_version": "0.1.0"}\n', encoding="utf-8")
-
-    rel = PepsynthRelease(root=rel_dir, manifest={"schema_version": "0.1.0"})
+    rel = seal_release(rel_dir)
     audit = run_censoring_and_coverage_audit(rel, fasta_path=fasta, output_dir=tmp_path / "out")
 
     assert (tmp_path / "out" / "censoring_audit.json").exists()
@@ -113,3 +128,47 @@ def test_compile_technical_report_pdf_emits_internal_dests_and_outlines(tmp_path
     assert b"/Outlines" in raw
     assert b"/S /URI" not in raw
 
+
+def test_reference_shortfall_distances_and_version_pin(tmp_path, monkeypatch):
+    import pytest
+
+    from pepsynth import censoring
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    with pytest.raises(FileNotFoundError, match="proteome-fasta"):
+        censoring.find_cached_human_proteome_fasta()
+    for release in [115, 116]:
+        folder = tmp_path / f".cache/pyensembl/GRCh38/ensembl{release}"
+        folder.mkdir(parents=True)
+        (folder / censoring.REFERENCE_NAME).write_bytes(b"test")
+    monkeypatch.setattr(
+        censoring, "REFERENCE_SHA256", censoring.file_sha256(folder / censoring.REFERENCE_NAME)
+    )
+    assert censoring.find_cached_human_proteome_fasta().parent.name == "ensembl115"
+    fasta = tmp_path / "test.fa"
+    fasta.write_text(">one\n" + "A" * 40 + "\n")
+    _, info = sample_human_proteome_null(fasta, counts_by_length={6: 20})
+    assert info["counts_by_length"] == {6: 1} and info["shortfall_by_length"] == {6: 19}
+    assert censoring._nearest_length_bucket(2, [6, 30]) == 6
+    assert censoring._nearest_length_bucket(83, [6, 30]) == 30
+
+
+def test_sampling_validates_inputs_and_records_complete_shortfall(tmp_path):
+    import gzip
+
+    import pytest
+
+    from pepsynth.censoring import _nearest_length_bucket
+
+    path = tmp_path / "reference"
+    path.write_bytes(gzip.compress((">test\n" + "A" * 40 + "\n").encode()))
+    frame, info = sample_human_proteome_null(path, counts_by_length={80: 2})
+    assert frame.empty and "sequence" in frame
+    assert info["shortfall_by_length"] == {80: 2}
+    assert _nearest_length_bucket(10, [12, 8]) == 8
+    for counts in [{}, {0: 1}, {5: -1}, {3.5: 2}]:
+        with pytest.raises(ValueError, match="lengths"):
+            sample_human_proteome_null(path, counts_by_length=counts)
+    path.write_text(">short\nACD\n")
+    with pytest.raises(ValueError, match="35 residues"):
+        sample_human_proteome_null(path)

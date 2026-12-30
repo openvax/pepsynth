@@ -152,7 +152,8 @@ SOURCE_CATALOG: dict[str, DatasetSource] = {
         domain="aggregation_solution",
         doi="10.1080/13506129.2020.1715363",
         citation="Rawat et al., Amyloid 2020, 27(2):128-133 (integrates WALTZ-DB 2.0, AmyLoad, AmyPro)",
-        license="Academic-Open",
+        license="Academic terms (local opt-in)",
+        requires_local_file=True,
         url="https://web.iitm.ac.in/bioinfo2/cpad2/downloadall",
         synthesis_mode="solution_aggregation",
         resin="cleaved_peptide",
@@ -177,7 +178,7 @@ SOURCE_CATALOG: dict[str, DatasetSource] = {
     ),
     "crg_2023_jpt_stability": DatasetSource(
         source_id="crg_2023_jpt_stability",
-        name="CRG 21-Day Aqueous Stability & Recovery of 124,875 JPT ProteomeTools Peptides",
+        name="CRG 21-Day Aqueous Stability and Filtered Table Membership of 124,955 JPT ProteomeTools Peptides",
         domain="stability_and_jpt_spot",
         doi="10.1021/acs.analchem.3c02269",
         citation="Chiva et al., Analytical Chemistry 2023, 95(37):13746-13749 (PMC10515110, ac3c02269_si_002.xlsx & si_003.xlsx)",
@@ -186,8 +187,8 @@ SOURCE_CATALOG: dict[str, DatasetSource] = {
         synthesis_mode="jpt_spot_cellulose_and_aqueous_4c",
         resin="cellulose_spot_membrane",
         coupling="jpt_spot_fmoc",
-        temperature_c=4.0,
-        endpoint_description="124,955 ordered JPT SPOT tryptic peptides (19.6% unrecovered) and 101,903 quantified 21-day aqueous stability profiles at 4 C in 0.1% FA (Cluster 3 stable 74.8%, Cluster 2 degrading 16.7%, Cluster 1 noisy/unstable 8.5%)",
+        temperature_c=None,
+        endpoint_description="124,955 ordered JPT SPOT tryptic peptides (19.6% absent from filtered table) and 101,903 quantified 21-day aqueous stability profiles at 4 C in 0.1% FA (Cluster 3 stable 74.8%, Cluster 2 degrading 16.7%, Cluster 1 noisy/unstable 8.5%)",
         notes="Hosted via NIH/NLM PMC Open Access AWS S3 (PMC10515110.1). Peptides synthesized by JPT Peptide Technologies (ProteomeTools, carboxyamidomethylated Cys).",
     ),
     "wilhelm_2021_jpt_hla": DatasetSource(
@@ -217,14 +218,16 @@ SOURCE_CATALOG: dict[str, DatasetSource] = {
         resin="cleaved_peptide",
         coupling="cleaved_peptide",
         temperature_c=37.0,
-        endpoint_description="Complete verified first-order deamidation half-times (days at pH 7.4, 37.0 C, 0.15 M Tris HCl) for 361 GlyXxxAsnYyyGly (19x19 incl. AmCys) and 324 GlyXxxGlnYyyGly (18x18) pentapeptides",
-        notes="All 685 matrix entries verified programmatically against published column means and SEMs (0/19 Asn and 0/18 Gln errors).",
+        endpoint_description="Transcribed first-order deamidation half-times (days at pH 7.4, 37.0 C, 0.15 M Tris HCl) for 361 GlyXxxAsnYyyGly (19x19 incl. AmCys) and 324 GlyXxxGlnYyyGly (18x18) pentapeptides",
+        notes="Aggregate tolerance checks exclude the AmCys row and Asn P mean. All-entry medians are 59.2 and 6100 days.",
     ),
 }
 
 
 def list_sources(*, include_local_only: bool = True) -> list[DatasetSource]:
-    """Return registered dataset sources in catalog order."""
+    """Return a list of DatasetSource records in catalog order, offline.
+
+    Set include_local_only=False to omit sources requiring supplied files."""
     return [
         src
         for src in SOURCE_CATALOG.values()

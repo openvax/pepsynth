@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import numpy as np
@@ -15,6 +14,8 @@ from sklearn.model_selection import GroupKFold, StratifiedKFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+from .cohorts import evaluation_cohorts, stratified_sample
+from .evidence import discrimination, generator, write_json
 from .features import STANDARD_AAS, compute_feature_table
 from .harmonize import PepsynthRelease
 
@@ -41,6 +42,14 @@ def benjamini_hochberg(pvalues: np.ndarray) -> np.ndarray:
     return q
 
 
+def binary_outcomes(labels, n: int) -> np.ndarray:
+    """Validate alignment and values before any coercion to integer labels."""
+    y = np.asarray(labels)
+    if y.shape != (n,) or not pd.Series(y).isin([0, 1]).all():
+        raise ValueError("Expected one binary label per row")
+    return y.astype(int)
+
+
 def univariate_feature_scan(
     feature_df: pd.DataFrame,
     y_binary: np.ndarray,
@@ -48,7 +57,9 @@ def univariate_feature_scan(
     y_continuous: np.ndarray | None = None,
 ) -> pd.DataFrame:
     """Screen every numeric feature for univariate predictive power against ``y_binary``."""
-    y = np.asarray(y_binary, dtype=int)
+    y = binary_outcomes(y_binary, len(feature_df))
+    if y_continuous is not None and np.shape(y_continuous) != y.shape:
+        raise ValueError("Expected one continuous outcome per row")
     pos_mask = y == 1
     neg_mask = y == 0
     feature_cols = [c for c in feature_df.columns if c != "sequence"]
@@ -78,7 +89,7 @@ def univariate_feature_scan(
         if y_continuous is not None:
             yc = np.asarray(y_continuous, dtype=float)
             both = finite & np.isfinite(yc)
-            if both.sum() >= 10 and np.nanstd(yc[both]) > 0.0:
+            if both.sum() >= 10 and np.ptp(yc[both]) > 0 and np.ptp(x[both]) > 0:
                 sp = stats.spearmanr(x[both], yc[both])
                 rho_f = float(sp.statistic)
 
@@ -111,15 +122,23 @@ def benchmark_model_families(
     groups: np.ndarray | None = None,
     n_splits: int = 5,
 ) -> list[dict]:
-    """Compare legacy 2016 Vaxrank rules vs PepSySco baseline vs composition vs full ML models."""
-    y = np.asarray(y_binary, dtype=int)
+    """Compare a weighted Vaxrank surrogate vs PepSySco baseline vs composition vs full ML models."""
+    y = binary_outcomes(y_binary, len(feature_df))
+    if not isinstance(n_splits, (int, np.integer)) or n_splits < 2:
+        raise ValueError("Expected at least two folds")
     n = len(y)
     min_class = int(min((y == 0).sum(), (y == 1).sum()))
     k = min(n_splits, min_class)
     if k < 2:
         return []
 
-    if groups is not None and len(np.unique(groups)) >= k:
+    if groups is not None:
+        groups = np.asarray(groups)
+        if groups.shape != (n,) or pd.isna(groups).any():
+            raise ValueError("Expected a group for each observation")
+        k = min(k, len(np.unique(groups)))
+        if k < 2:
+            raise ValueError("Group isolation requires at least two groups")
         splitter = GroupKFold(n_splits=k)
         splits = list(splitter.split(feature_df, y, groups))
         cv_mode = f"GroupKFold({k})"
@@ -128,20 +147,29 @@ def benchmark_model_families(
         splits = list(splitter.split(feature_df, y))
         cv_mode = f"StratifiedKFold({k})"
 
+    coverage = np.zeros(n, dtype=int)
+    for tr, te in splits:
+        if groups is not None and np.intersect1d(groups[tr], groups[te]).size:
+            raise ValueError("Groups overlap across partitions")
+        if len(np.unique(y[tr])) != 2:
+            raise ValueError("Training fold lacks a class under the requested split")
+        coverage[te] += 1
+    if not (coverage == 1).all():
+        raise ValueError("Incomplete or repeated assessment rows")
     all_cols = [c for c in feature_df.columns if c not in ("sequence", "legacy_vaxrank_2016_score")]
     comp_cols = [f"aa_frac_{aa}" for aa in STANDARD_AAS] + ["length"]
     pepsysco_cols = ["length", "janin_mean", "janin_sum"]
 
     results: list[dict] = []
 
-    # 1. Zero-shot Legacy Vaxrank 2016 baseline
+    # Fixed weighted surrogate
     legacy_x = feature_df["legacy_vaxrank_2016_score"].to_numpy(dtype=float)
     results.append(
         {
-            "model": "legacy_vaxrank_2016_rules",
+            "model": "weighted_vaxrank_surrogate",
             "cv": "zero_shot",
             "auroc": float(roc_auc_score(y, legacy_x)),
-            "pr_auc": float(average_precision_score(y, legacy_x)),
+            "average_precision": float(average_precision_score(y, legacy_x)),
             "n_features": 10,
         }
     )
@@ -183,24 +211,23 @@ def benchmark_model_families(
         oof = np.full(n, np.nan, dtype=float)
         fold_aucs: list[float] = []
         for tr, te in splits:
-            if len(np.unique(y[tr])) < 2 or len(np.unique(y[te])) < 2:
-                continue
             clf = builder()
             clf.fit(X[tr], y[tr])
             probs = clf.predict_proba(X[te])[:, 1]
             oof[te] = probs
-            fold_aucs.append(float(roc_auc_score(y[te], probs)))
+            if len(np.unique(y[te])) == 2:
+                fold_aucs.append(float(roc_auc_score(y[te], probs)))
         valid = np.isfinite(oof)
-        if not valid.any() or len(np.unique(y[valid])) < 2:
-            continue
+        if not valid.all():
+            raise ValueError("Missing out-of-fold predictions")
         results.append(
             {
                 "model": name,
-                "cv": cv_mode,
+                "cv": cv_mode, "n_oof": n, "n_excluded": 0, "n_valid_auc_folds": len(fold_aucs),
                 "auroc": float(roc_auc_score(y[valid], oof[valid])),
                 "fold_auroc_mean": float(np.mean(fold_aucs)) if fold_aucs else float("nan"),
                 "fold_auroc_std": float(np.std(fold_aucs)) if fold_aucs else float("nan"),
-                "pr_auc": float(average_precision_score(y[valid], oof[valid])),
+                "average_precision": float(average_precision_score(y[valid], oof[valid])),
                 "n_features": len(cols),
             }
         )
@@ -252,13 +279,13 @@ def format_analysis_markdown(report: dict) -> str:
                 [
                     "### Model Comparison",
                     "",
-                    "| Model | CV | AUROC | PR-AUC | Features |",
+                    "| Model | CV | AUROC | Average precision | Features |",
                     "|---|---|---:|---:|---:|",
                 ]
             )
             for m in info["models"]:
                 lines.append(
-                    f"| `{m['model']}` | {m['cv']} | {m['auroc']:.3f} | {m['pr_auc']:.3f} | {m['n_features']} |"
+                    f"| `{m['model']}` | {m['cv']} | {m['auroc']:.3f} | {m['average_precision']:.3f} | {m['n_features']} |"
                 )
         if info["top_features"]:
             lines.extend(
@@ -273,12 +300,12 @@ def format_analysis_markdown(report: dict) -> str:
             for idx, feat in enumerate(info["top_features"][:15], start=1):
                 rho_str = (
                     f"{feat['spearman_rho_continuous']:+.3f}"
-                    if np.isfinite(feat.get("spearman_rho_continuous", float("nan")))
+                    if pd.notna(feat.get("spearman_rho_continuous"))
                     else "n/a"
                 )
                 q_str = (
                     f"{feat['fdr_q']:.2e}"
-                    if np.isfinite(feat.get("fdr_q", float("nan")))
+                    if pd.notna(feat.get("fdr_q"))
                     else "n/a"
                 )
                 lines.append(
@@ -295,7 +322,9 @@ def format_analysis_markdown(report: dict) -> str:
                 "",
                 f"- Total harmonized elongation steps: **{s['total_steps']:,}**",
                 f"- Aggregating steps (`AF > 0.20` after Cys/His interpolation): **{s['aggregating_steps']:,} ({s['aggregating_step_rate']:.1%})**",
-                f"- Median first-aggregation onset position from C-terminus: **residue {s['median_onset_from_cterm']:.1f}** (IQR: {s['onset_q25']:.1f}–{s['onset_q75']:.1f})",
+                (f"- Median first-aggregation position from C-terminus was **residue {s['median_onset_from_cterm']:.1f}** "
+                 f"(IQR {s['onset_q25']:.1f}–{s['onset_q75']:.1f})"
+                 if pd.notna(s.get("median_onset_from_cterm")) else "- No observed aggregation onset."),
                 "",
                 "| Coupling Agent | Steps | Aggregating Step Rate | Mean AF |",
                 "|---|---:|---:|---:|",
@@ -310,16 +339,16 @@ def format_analysis_markdown(report: dict) -> str:
         lines.extend(
             [
                 "",
-                "## Cross-Dataset Zero-Shot Transfer (AFPS-Trained -> Clinical Batch Failures)",
+                "## Transfer to Truex without retuning",
                 "",
-                "| Train Benchmark | Test Benchmark | Model | Zero-Shot AUROC | Zero-Shot PR-AUC |",
+                "| Train Benchmark | Test Benchmark | Model | AUROC | Average precision |",
                 "|---|---|---|---:|---:|",
             ]
         )
         for tr in report["cross_dataset_transfer"]:
             lines.append(
                 f"| `{tr['train']}` | `{tr['test']}` | `{tr['model']}` | "
-                f"{tr['auroc']:.3f} | {tr['pr_auc']:.3f} |"
+                f"{tr['auroc']:.3f} | {tr['average_precision']:.3f} |"
             )
 
     if report.get("clinical_slp_comparison"):
@@ -341,6 +370,23 @@ def format_analysis_markdown(report: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def align_truex(batch: pd.DataFrame, purity: pd.DataFrame) -> pd.DataFrame:
+    """Require the same unique peptide identities and reorder the second endpoint."""
+    if (batch.sequence.isna().any() or purity.sequence.isna().any()
+        or batch.sequence.duplicated().any() or purity.sequence.duplicated().any()
+        or set(batch.sequence) != set(purity.sequence)):
+        raise ValueError("Truex endpoints require matching one-to-one sequence identities")
+    return purity.set_index("sequence").loc[batch.sequence].reset_index()
+
+
+def peptsol_parents(measurements: pd.DataFrame) -> pd.DataFrame:
+    """Pool protected structures within parent/medium, then weight each medium equally."""
+    pairs = measurements.groupby(["sequence", "solvent_or_medium"]).binary_label.mean()
+    parents = pairs.groupby(level=0).agg(insoluble_frac="mean", n_solvents="size").reset_index()
+    parents["binary_label"] = (parents.insoluble_frac >= 0.5).astype(int)
+    return parents
+
+
 def run_feature_analysis(
     release: PepsynthRelease,
     *,
@@ -350,7 +396,15 @@ def run_feature_analysis(
     synth_df = release.synthesis_outcomes
     sol_df = release.solubility_aggregation
 
-    report: dict = {"benchmarks": {}, "cross_dataset_transfer": [], "clinical_slp_comparison": []}
+    cohorts, audit = evaluation_cohorts(synth_df, release.stability_outcomes, sol_df)
+    predictors = [col for col in compute_feature_table(["A"]) if col not in ("sequence", "legacy_vaxrank_2016_score")]
+    report: dict = {"benchmarks": {}, "cross_dataset_transfer": [], "clinical_slp_comparison": [],
+                    "generator": generator("analysis"), "source_release": release.verify(),
+                    "predictors": predictors, "n_predictors": len(predictors), "eligibility": audit,
+                    "comparator": "legacy_vaxrank_2016_score is a weighted surrogate, not historical tuple order",
+                    "transfer_selection": "All three estimators, Figure 7 fixed to all_features_random_forest",
+                    "sampling": "Proportional stratified sample up to 10000, seed 42, both classes retained, source order",
+                    "interval": "95% stratified target bootstrap, 2000 draws, seed 42, conditional on fitted scores"}
 
     # 1. AI4Aggregation Combined (UZH + MIT AFPS whole-peptide on-resin aggregation)
     afps_df = _build_combined_afps_benchmark(synth_df)
@@ -425,18 +479,30 @@ def run_feature_analysis(
         (synth_df["source_id"] == "truex_2020_neoantigens")
         & (synth_df["endpoint_type"] == "commercial_batch_synthesis_failure")
     ].copy()
+    purity_records = synth_df[
+        (synth_df["source_id"] == "truex_2020_neoantigens")
+        & (synth_df["endpoint_type"] == "commercial_batch_below_95_purity")
+    ]
+    if not truex_batch.empty or not purity_records.empty:
+        purity_records = align_truex(truex_batch, purity_records)
+        if "vendor_ge95_purity" in truex_batch:
+            flags = truex_batch.vendor_ge95_purity.reset_index(drop=True)
+            known = flags.isin([0, 1])
+            labels = purity_records.binary_label
+            if not known.equals(labels.isin([0, 1])) or (flags[known] + labels[known] != 1).any():
+                raise ValueError("Truex purity flags disagree with the paired endpoint")
+    truex_batch = cohorts["truex_batch"]
     if not truex_batch.empty and truex_batch["binary_label"].nunique() == 2:
         feat_truex = compute_feature_table(truex_batch["sequence"])
         uni = univariate_feature_scan(
             feat_truex,
             truex_batch["binary_label"].to_numpy(dtype=int),
-            y_continuous=-truex_batch["afps_purity_percent"].to_numpy(dtype=float),
         )
         models = benchmark_model_families(
             feat_truex, truex_batch["binary_label"].to_numpy(dtype=int), n_splits=5
         )
         report["benchmarks"]["truex_2020_batch_failure"] = {
-            "description": "Truex 2020 29 hard clinical neoantigen ~30-mer IMPs: commercial batch vendor synthesis failure",
+            "description": "Truex commercial batch failure",
             "n_samples": len(truex_batch),
             "positive_rate": float(truex_batch["binary_label"].mean()),
             "models": models,
@@ -444,10 +510,7 @@ def run_feature_analysis(
         }
 
     # 3. Truex 2020 Clinical ~30-mer IMPs: Commercial Batch <95% HPLC Purity (19 failed/sub-95 vs 10 >=95%)
-    truex_95 = synth_df[
-        (synth_df["source_id"] == "truex_2020_neoantigens")
-        & (synth_df["endpoint_type"] == "commercial_batch_below_95_purity")
-    ].copy()
+    truex_95 = purity_records[purity_records.binary_label.isin([0, 1])].copy()
     if not truex_95.empty and truex_95["binary_label"].nunique() == 2:
         feat_t95 = compute_feature_table(truex_95["sequence"])
         uni = univariate_feature_scan(feat_t95, truex_95["binary_label"].to_numpy(dtype=int))
@@ -455,7 +518,7 @@ def run_feature_analysis(
             feat_t95, truex_95["binary_label"].to_numpy(dtype=int), n_splits=5
         )
         report["benchmarks"]["truex_2020_batch_below_95pct"] = {
-            "description": "Truex 2020 29 clinical IMPs: failed or <95% commercial GMP HPLC purity",
+            "description": "Truex commercial failure or HPLC purity below 95%",
             "n_samples": len(truex_95),
             "positive_rate": float(truex_95["binary_label"].mean()),
             "models": models,
@@ -463,14 +526,8 @@ def run_feature_analysis(
         }
 
     # 4. CPAD 2.0 / WALTZ-DB 2.0 Solution Amyloid Aggregation
-    cpad = sol_df[
-        (sol_df["source_id"] == "cpad2_amyloid") & (sol_df["binary_label"].isin([0, 1]))
-    ].drop_duplicates(subset=["sequence", "binary_label"]).copy()
-    if not cpad.empty and cpad["binary_label"].nunique() == 2:
-        # Drop conflicting duplicate sequences if any
-        seq_counts = cpad.groupby("sequence")["binary_label"].nunique()
-        clean_seqs = set(seq_counts[seq_counts == 1].index)
-        cpad = cpad[cpad["sequence"].isin(clean_seqs)].drop_duplicates(subset=["sequence"])
+    cpad = cohorts["cpad2_amyloid"]
+    if cpad.binary_label.nunique() == 2:
         feat_cpad = compute_feature_table(cpad["sequence"])
         uni = univariate_feature_scan(feat_cpad, cpad["binary_label"].to_numpy(dtype=int))
         models = benchmark_model_families(feat_cpad, cpad["binary_label"].to_numpy(dtype=int))
@@ -487,12 +544,7 @@ def run_feature_analysis(
         (sol_df["source_id"] == "peptsol_protected") & (sol_df["binary_label"].isin([0, 1]))
     ].copy()
     if not peptsol.empty and peptsol["binary_label"].nunique() == 2:
-        # Peptide-level insolubility fraction across tested organic solvents
-        pep_sol = peptsol.groupby("sequence", as_index=False).agg(
-            insoluble_frac=("binary_label", "mean"),
-            n_solvents=("binary_label", "count"),
-        )
-        pep_sol["binary_label"] = (pep_sol["insoluble_frac"] >= 0.5).astype(int)
+        pep_sol = peptsol_parents(peptsol)
         if pep_sol["binary_label"].nunique() == 2:
             feat_ps = compute_feature_table(pep_sol["sequence"])
             uni = univariate_feature_scan(
@@ -504,7 +556,10 @@ def run_feature_analysis(
                 feat_ps, pep_sol["binary_label"].to_numpy(dtype=int), n_splits=5
             )
             report["benchmarks"]["peptsol_protected_insolubility"] = {
-                "description": "PeptSol parent-peptide organic-solvent insolubility (>=50% tested solvents insoluble)",
+                "description": "PeptSol parents with mean within-medium insoluble fraction >= 0.5",
+                "n_measurements": len(peptsol), "n_media": peptsol.solvent_or_medium.nunique(),
+                "n_pairs": int(pep_sol.n_solvents.sum()),
+                "n_structures": peptsol.peptide_inchikey.nunique() if "peptide_inchikey" in peptsol else None,
                 "n_samples": len(pep_sol),
                 "positive_rate": float(pep_sol["binary_label"].mean()),
                 "models": models,
@@ -512,15 +567,13 @@ def run_feature_analysis(
             }
 
     # 5b. PepSySco (TC Peptide Lab ambient batch Wang/2-CTC + TBTU, N=1,771 + 15-mer length-controlled)
-    pepsysco = synth_df[
-        (synth_df["source_id"] == "pepsysco_batch") & (synth_df["binary_label"].isin([0, 1]))
-    ].drop_duplicates(subset=["sequence"]).copy()
+    pepsysco = cohorts["pepsysco_batch"]
     feat_pepsysco = pd.DataFrame()
     if not pepsysco.empty and pepsysco["binary_label"].nunique() == 2:
         feat_pepsysco = compute_feature_table(pepsysco["sequence"])
         y_ps = pepsysco["binary_label"].to_numpy(dtype=int)
         report["benchmarks"]["pepsysco_batch_failure"] = {
-            "description": "PepSySco TC Peptide Lab ambient commercial batch Fmoc-SPPS (Wang/2-CTC + TBTU, MS1 ratio <50% fail)",
+            "description": "PepSySco TC Peptide Lab ambient commercial batch Fmoc-SPPS (Wang/2-CTC + TBTU, MS1 pass criterion not met)",
             "n_samples": len(pepsysco),
             "positive_rate": float(pepsysco["binary_label"].mean()),
             "models": benchmark_model_families(feat_pepsysco, y_ps),
@@ -538,39 +591,16 @@ def run_feature_analysis(
                 "top_features": univariate_feature_scan(f15, y15).head(30).to_dict(orient="records"),
             }
 
-    # Helper for deterministic prevalence-preserving stratified subsample on 30k-125k JPT corpora
-    def _stratified_cap(df: pd.DataFrame, max_n: int = 10000, seed: int = 42) -> pd.DataFrame:
-        df = df.reset_index(drop=True)
-        if len(df) <= max_n:
-            return df
-        rng = np.random.default_rng(seed)
-        rate = float(df["binary_label"].mean())
-        pos_idx = df.index[df["binary_label"] == 1].to_numpy()
-        neg_idx = df.index[df["binary_label"] == 0].to_numpy()
-        n_pos = max(400, round(max_n * rate))
-        n_neg = max_n - n_pos
-        sel = np.concatenate(
-            [
-                rng.choice(pos_idx, size=min(n_pos, len(pos_idx)), replace=False),
-                rng.choice(neg_idx, size=min(n_neg, len(neg_idx)), replace=False),
-            ]
-        )
-        return df.iloc[sel].reset_index(drop=True)
-
     # 5c. JPT SPOT Tryptic recovery (CRG si_002 ordered vs si_003 detected, 124,955 peptides)
-    jpt_tryp = synth_df[
-        (synth_df["source_id"] == "crg_2023_jpt_stability")
-        & (synth_df["endpoint_type"] == "jpt_spot_tryptic_unrecovered")
-        & (synth_df["binary_label"].isin([0, 1]))
-    ].drop_duplicates(subset=["sequence"])
+    jpt_tryp = cohorts["jpt_spot_tryptic"]
     feat_jpt_tryp = pd.DataFrame()
     y_jpt_tryp = np.array([], dtype=int)
     if len(jpt_tryp) >= 100 and jpt_tryp["binary_label"].nunique() == 2:
-        jpt_tryp_sub = _stratified_cap(jpt_tryp, max_n=10000, seed=42)
+        jpt_tryp_sub = stratified_sample(jpt_tryp, "binary_label", 10000)
         feat_jpt_tryp = compute_feature_table(jpt_tryp_sub["sequence"])
         y_jpt_tryp = jpt_tryp_sub["binary_label"].to_numpy(dtype=int)
-        report["benchmarks"]["jpt_spot_tryptic_unrecovered"] = {
-            "description": f"JPT SPOT cellulose tryptic peptides unrecovered in CRG ProteomeTools LC-MS (full N={len(jpt_tryp):,}, stratified eval N={len(jpt_tryp_sub):,})",
+        report["benchmarks"]["crg_filtered_absence"] = {
+            "description": f"JPT SPOT cellulose tryptic orders absent from filtered CRG stability table (full N={len(jpt_tryp):,}, stratified eval N={len(jpt_tryp_sub):,})",
             "n_samples": len(jpt_tryp_sub),
             "n_total_corpus": len(jpt_tryp),
             "positive_rate": float(jpt_tryp["binary_label"].mean()),
@@ -579,15 +609,11 @@ def run_feature_analysis(
         }
 
     # 5d. JPT SPOT Non-Tryptic HLA Class II recovery (Wilhelm 2021, 73,464 peptides, 10-25 aa)
-    jpt_hla2 = synth_df[
-        (synth_df["source_id"] == "wilhelm_2021_jpt_hla")
-        & (synth_df["endpoint_type"] == "jpt_spot_hla2_unrecovered")
-        & (synth_df["binary_label"].isin([0, 1]))
-    ].drop_duplicates(subset=["sequence"])
+    jpt_hla2 = cohorts["jpt_spot_hla2"]
     feat_jpt_hla2 = pd.DataFrame()
     y_jpt_hla2 = np.array([], dtype=int)
     if len(jpt_hla2) >= 100 and jpt_hla2["binary_label"].nunique() == 2:
-        jpt_hla2_sub = _stratified_cap(jpt_hla2, max_n=10000, seed=42)
+        jpt_hla2_sub = stratified_sample(jpt_hla2, "binary_label", 10000)
         feat_jpt_hla2 = compute_feature_table(jpt_hla2_sub["sequence"])
         y_jpt_hla2 = jpt_hla2_sub["binary_label"].to_numpy(dtype=int)
         report["benchmarks"]["jpt_spot_hla2_unrecovered"] = {
@@ -600,42 +626,34 @@ def run_feature_analysis(
         }
 
     # 5e. JPT 21-Day Monotonic Aqueous Degradation at 4 C (CRG Cluster 2 degrading vs Cluster 3 stable)
-    stab_df = release.stability_outcomes
     feat_crg_deg = pd.DataFrame()
     y_crg_deg = np.array([], dtype=int)
-    if "cluster_id" in stab_df.columns:
-        crg_deg = stab_df[
-            (stab_df["source_id"] == "crg_2023_jpt_stability")
-            & (stab_df["cluster_id"].isin([2, 3]))
-        ].drop_duplicates(subset=["sequence"]).copy()
-        if len(crg_deg) >= 100:
-            crg_deg["binary_label"] = (crg_deg["cluster_id"] == 2).astype(int)
-            if crg_deg["binary_label"].nunique() == 2:
-                crg_deg_sub = _stratified_cap(crg_deg, max_n=10000, seed=42)
-                feat_crg_deg = compute_feature_table(crg_deg_sub["sequence"])
-                y_crg_deg = crg_deg_sub["binary_label"].to_numpy(dtype=int)
-                report["benchmarks"]["jpt_crg_aqueous_21d_degradation"] = {
-                    "description": f"CRG 21-day monotonic aqueous signal loss at 4 C in 0.1% FA on JPT peptides (Cluster 2 vs 3; full N={len(crg_deg):,}, eval N={len(crg_deg_sub):,})",
-                    "n_samples": len(crg_deg_sub),
-                    "n_total_corpus": len(crg_deg),
-                    "positive_rate": float(crg_deg["binary_label"].mean()),
-                    "models": benchmark_model_families(feat_crg_deg, y_crg_deg),
-                    "top_features": univariate_feature_scan(
-                        feat_crg_deg,
-                        y_crg_deg,
-                        y_continuous=-crg_deg_sub["numeric_value"].to_numpy(dtype=float),
-                    ).head(30).to_dict(orient="records"),
-                }
+    crg_deg = cohorts["jpt_crg_21d_degradation"]
+    if len(crg_deg) >= 100 and crg_deg.binary_label.nunique() == 2:
+        crg_deg_sub = stratified_sample(crg_deg, "binary_label", 10000)
+        feat_crg_deg = compute_feature_table(crg_deg_sub["sequence"])
+        y_crg_deg = crg_deg_sub["binary_label"].to_numpy(dtype=int)
+        report["benchmarks"]["jpt_crg_aqueous_21d_degradation"] = {
+            "description": f"CRG 21-day monotonic aqueous signal loss at 4 C in 0.1% FA on JPT peptides (Cluster 2 vs 3; full N={len(crg_deg):,}, eval N={len(crg_deg_sub):,})",
+            "n_samples": len(crg_deg_sub),
+            "n_total_corpus": len(crg_deg),
+            "positive_rate": float(crg_deg["binary_label"].mean()),
+            "models": benchmark_model_families(feat_crg_deg, y_crg_deg),
+            "top_features": univariate_feature_scan(
+                feat_crg_deg,
+                y_crg_deg,
+                y_continuous=-crg_deg_sub["numeric_value"].to_numpy(dtype=float),
+            ).head(30).to_dict(orient="records"),
+        }
 
     # 6. Cross-process transfer (evaluated without retuning) onto Truex 2020 commercial batch & <95% GMP purity
-    if not truex_batch.empty:
+    if truex_batch.binary_label.nunique() == 2:
         f_te = compute_feature_table(truex_batch["sequence"])
         y_te_fail = truex_batch["binary_label"].to_numpy(dtype=int)
-        y_te_95 = (
-            truex_95["binary_label"].to_numpy(dtype=int)
-            if not truex_95.empty and len(truex_95) == len(truex_batch)
-            else None
-        )
+        # Score only observed composite outcomes in the same order as the batch scores.
+        purity_labels = truex_95.set_index("sequence").binary_label.reindex(truex_batch.sequence)
+        known_purity = purity_labels.notna().to_numpy()
+        y_te_95 = purity_labels.dropna().to_numpy(dtype=int)
         truex_seqs = set(truex_batch["sequence"])
         truex_10mers = {
             seq[i : i + 10]
@@ -684,7 +702,7 @@ def run_feature_analysis(
                 transfer_sources.append(item)
         if not feat_jpt_tryp.empty:
             item = _filter_truex_overlaps(
-                "jpt_spot_tryptic_unrecovered",
+                "crg_filtered_absence",
                 feat_jpt_tryp,
                 y_jpt_tryp,
             )
@@ -723,19 +741,17 @@ def run_feature_analysis(
                         "test": "truex_2020_batch_failure",
                         "model": m_name,
                         "n_train": len(f_tr),
-                        "auroc": float(roc_auc_score(y_te_fail, probs)),
-                        "pr_auc": float(average_precision_score(y_te_fail, probs)),
+                        **discrimination(y_te_fail, probs),
                     }
                 )
-                if y_te_95 is not None:
+                if len(np.unique(y_te_95)) == 2:
                     report["cross_dataset_transfer"].append(
                         {
                             "train": src_label,
                             "test": "truex_2020_batch_below_95pct",
                             "model": m_name,
                             "n_train": len(f_tr),
-                            "auroc": float(roc_auc_score(y_te_95, probs)),
-                            "pr_auc": float(average_precision_score(y_te_95, probs)),
+                            **discrimination(y_te_95, probs[known_purity]),
                         }
                     )
 
@@ -762,8 +778,8 @@ def run_feature_analysis(
             & (synth_df["binary_label"] == 1)
         ]["sequence"]
     )
-    mfg_seqs.discard("")
-    failed_seqs.discard("")
+    mfg_seqs = {s for s in mfg_seqs if pd.notna(s) and s}
+    failed_seqs = {s for s in failed_seqs if pd.notna(s) and s}
     # Remove any sequence that failed commercial batch synthesis from the manufactured set (e.g., IMP 11 in Keskin 2019)
     mfg_seqs -= failed_seqs
     if mfg_seqs and failed_seqs:
@@ -810,9 +826,7 @@ def run_feature_analysis(
     if output_dir is not None:
         out = Path(output_dir)
         out.mkdir(parents=True, exist_ok=True)
-        (out / "analysis_results.json").write_text(
-            json.dumps(report, indent=2, default=str) + "\n", encoding="utf-8"
-        )
+        write_json(out / "analysis_results.json", report)
         (out / "feature_analysis_report.md").write_text(
             format_analysis_markdown(report), encoding="utf-8"
         )
