@@ -20,26 +20,34 @@ from .sources import (
     load_ai4aggregation_uzh,
     load_braun_2025_rcc_neovax,
     load_cpad2_amyloid,
+    load_crg_2023_jpt_stability,
     load_frame001_2022_slps,
     load_keskin_2019_gbm_neovax,
     load_ott_2017_melanoma_neovax,
+    load_pepsysco_batch,
     load_pepsysco_local,
     load_peptimizer_afps,
     load_peptsol_protected,
+    load_robinson_2004_deamidation,
     load_truex_2020_neoantigens,
+    load_wilhelm_2021_jpt_hla,
 )
 from .version import __version__
 
-SCHEMA_VERSION = "0.1.0"
+SCHEMA_VERSION = "0.2.0"
 
 DEFAULT_PUBLIC_SOURCES = (
     "ai4aggregation_uzh",
     "peptimizer_afps",
+    "pepsysco_batch",
     "truex_2020_neoantigens",
     "frame001_2022_slps",
     "braun_2025_rcc_neovax",
     "ott_2017_melanoma_neovax",
     "keskin_2019_gbm_neovax",
+    "crg_2023_jpt_stability",
+    "wilhelm_2021_jpt_hla",
+    "robinson_2004_deamidation",
     "peptsol_protected",
     "cpad2_amyloid",
 )
@@ -142,6 +150,19 @@ def build_release(
         elif sid == "cpad2_amyloid":
             sol_df, info = load_cpad2_amyloid(cache)
             sol_tables.append(sol_df)
+        elif sid == "pepsysco_batch":
+            p_df, info = load_pepsysco_batch(cache, local_path=local_files.get(sid))
+            synth_tables.append(p_df)
+        elif sid == "crg_2023_jpt_stability":
+            p_df, st_df, info = load_crg_2023_jpt_stability(cache)
+            synth_tables.append(p_df)
+            stab_tables.append(st_df)
+        elif sid == "wilhelm_2021_jpt_hla":
+            p_df, info = load_wilhelm_2021_jpt_hla(cache)
+            synth_tables.append(p_df)
+        elif sid == "robinson_2004_deamidation":
+            st_df, info = load_robinson_2004_deamidation()
+            stab_tables.append(st_df)
         elif sid == "pepsysco_local":
             if sid not in local_files:
                 raise ValueError("pepsysco_local requires local_files={'pepsysco_local': path}")

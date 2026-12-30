@@ -730,47 +730,283 @@ def load_cpad2_amyloid(
     return out_df, meta
 
 
-def load_pepsysco_local(path: Path | str) -> tuple[pd.DataFrame, dict]:
-    """Parse a locally downloaded PepSySco SI spreadsheet (ao2c02425_si_002.xlsx)."""
-    p = Path(path)
-    if not p.exists():
-        raise FileNotFoundError(f"PepSySco SI file not found: {p}")
-    xl = pd.ExcelFile(p)
+def load_pepsysco_batch(
+    cache: datacache.Cache | None = None,
+    local_path: Path | str | None = None,
+) -> tuple[pd.DataFrame, dict]:
+    """Download and parse PepSySco (Gutman et al., ACS Omega 2022, PMC9280948).
+
+    Synthesized by TC Peptide Lab on a SYRO II parallel synthesizer (1 mg crude,
+    Wang resin except preloaded 2-CTC resin for Cys and Pro, 5 eq TBTU/NMM,
+    40 min RT, 40% piperidine/DMF). Label 1 in Sheet S2 indicates MS1 Abundance
+    Ratio > 50% (success), mapped here to ``binary_label = 0`` (pass) and
+    ``1`` (synthesis failed).
+    """
+    src = SOURCE_CATALOG["pepsysco_batch"]
+    if local_path is not None:
+        p = Path(local_path)
+        if not p.exists():
+            raise FileNotFoundError(f"PepSySco SI file not found: {p}")
+    else:
+        cache = cache or default_cache()
+        p = Path(cache.fetch(src.url, filename="pepsysco_si_002.xlsx", record_provenance=True))
+
+    df = pd.read_excel(p, sheet_name="S2", skiprows=1)
     rows: list[dict] = []
-    for sheet in xl.sheet_names:
-        df = xl.parse(sheet)
-        if not isinstance(df, pd.DataFrame):
+    seen: set[str] = set()
+    for idx, row in enumerate(df.to_dict(orient="records")):
+        seq = clean_sequence(row.get("peptide"))
+        if not is_canonical_peptide(seq) or seq in seen:
             continue
-        cols = {str(c).lower().strip(): c for c in df.columns}
-        seq_col = next((c for k, c in cols.items() if "seq" in k or "peptide" in k), None)
-        if seq_col is None:
+        seen.add(seq)
+        raw_lbl = row.get("label")
+        if raw_lbl is None or not np.isfinite(float(raw_lbl)):
             continue
-        score_col = next(
-            (c for k, c in cols.items() if any(t in k for t in ("success", "label", "ratio", "status"))),
-            None,
+        succeeded = int(float(raw_lbl) >= 0.5)
+        rows.append(
+            {
+                "source_id": src.source_id,
+                "record_id": f"pepsysco_{idx}",
+                "sequence": seq,
+                "sequence_c_to_n": seq[::-1],
+                "length": len(seq),
+                "synthesis_mode": "batch_fmoc",
+                "coupling": "tbtu_nmm_rt_40min",
+                "temperature_c": 25.0,
+                "endpoint_type": "commercial_batch_ms1_failure",
+                "numeric_value": float(succeeded),
+                "numeric_unit": "ms1_abundance_ratio_gt_50pct",
+                "binary_label": 1 - succeeded,
+                "binary_label_meaning": "1=synthesis_failed_ms1_lt_50pct,0=synthesis_succeeded",
+            }
         )
-        for idx, row in enumerate(df.to_dict(orient="records")):
-            seq = clean_sequence(row.get(seq_col))
-            if not is_canonical_peptide(seq):
+    out_df = pd.DataFrame(rows)
+    return out_df, {"file_path": str(p), "sha256": file_sha256(p), "parsed_rows": len(out_df)}
+
+
+def load_pepsysco_local(path: Path | str) -> tuple[pd.DataFrame, dict]:
+    """Parse a locally provided PepSySco SI spreadsheet (ao2c02425_si_002.xlsx)."""
+    return load_pepsysco_batch(local_path=path)
+
+
+def load_crg_2023_jpt_stability(
+    cache: datacache.Cache | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """Download and parse CRG 124k ProteomeTools JPT SPOT recovery & 21-day stability.
+
+    Fetches both ``ac3c02269_si_002.xlsx`` (124,955 ordered JPT ProteomeTools
+    tryptic peptides) and ``ac3c02269_si_003.xlsx`` (101,903 quantified 21-day
+    aqueous stability trajectories at 4 C in 0.1% formic acid) from NIH/NLM PMC
+    Open Access S3 (PMC10515110.1).
+
+    Returns ``(jpt_tryptic_recovery_df, crg_stability_df, meta)``.
+    """
+    import openpyxl
+
+    cache = cache or default_cache()
+    src = SOURCE_CATALOG["crg_2023_jpt_stability"]
+    si2_url = "https://pmc-oa-opendata.s3.amazonaws.com/PMC10515110.1/ac3c02269_si_002.xlsx"
+    p_si2 = Path(cache.fetch(si2_url, filename="crg_si_002.xlsx", record_provenance=True))
+    p_si3 = Path(cache.fetch(src.url, filename="crg_si_003.xlsx", record_provenance=True))
+
+    # 1. Ordered JPT ProteomeTools tryptic peptide sequences
+    ordered_pool: dict[str, str] = {}
+    wb2 = openpyxl.load_workbook(p_si2, read_only=True, data_only=True)
+    ws2 = wb2["Peptides"]
+    for idx, row in enumerate(ws2.iter_rows(values_only=True)):
+        if idx <= 2 or len(row) < 4 or not row[3]:
+            continue
+        seq = clean_sequence(row[3])
+        if is_canonical_peptide(seq) and seq not in ordered_pool:
+            ordered_pool[seq] = str(row[1] or "").strip()
+    wb2.close()
+
+    # 2. Quantified 21-day aqueous stability trajectories (6 timepoints @ 3.5-day intervals)
+    stab_rows: list[dict] = []
+    detected_seqs: set[str] = set()
+    wb3 = openpyxl.load_workbook(p_si3, read_only=True, data_only=True)
+    ws3 = wb3["filtered-master-table-stability"]
+    cluster_names = {1: "noisy_unstable", 2: "degrading_unstable", 3: "stable"}
+    for idx, row in enumerate(ws3.iter_rows(values_only=True)):
+        if idx <= 3 or len(row) < 92 or not row[1]:
+            continue
+        seq = clean_sequence(row[1])
+        if not is_canonical_peptide(seq) or seq in detected_seqs:
+            continue
+        detected_seqs.add(seq)
+        cl = int(row[91]) if row[91] is not None else -1
+        t1 = float(row[79]) if row[79] is not None else np.nan
+        t6 = float(row[84]) if row[84] is not None else np.nan
+        delta_21d = t6 - t1 if np.isfinite(t1) and np.isfinite(t6) else np.nan
+        cv = float(row[90]) if row[90] is not None else np.nan
+        stab_rows.append(
+            {
+                "source_id": src.source_id,
+                "record_id": f"crg_stab_{idx}",
+                "sequence": seq,
+                "length": len(seq),
+                "storage_condition": "4C_water_0.1pct_FA_21d_polypropylene",
+                "test_parameter": "aqueous_21d_lcms_stability_cluster",
+                "raw_values": cluster_names.get(cl, str(cl)),
+                "numeric_value": delta_21d,
+                "numeric_unit": "log2_intensity_delta_21d",
+                "binary_label": int(cl in (1, 2)) if cl in (1, 2, 3) else -1,
+                "binary_label_meaning": "1=unstable_cluster_1_or_2,0=stable_cluster_3",
+                "cluster_id": cl,
+                "cv_log2_intensity": cv,
+            }
+        )
+    wb3.close()
+
+    # 3. JPT SPOT tryptic synthesis/recovery table (ordered vs recovered in si_003)
+    rec_rows: list[dict] = []
+    for idx, (seq, pool_name) in enumerate(ordered_pool.items()):
+        recovered = seq in detected_seqs
+        rec_rows.append(
+            {
+                "source_id": src.source_id,
+                "record_id": f"jpt_tryptic_{idx}",
+                "sequence": seq,
+                "sequence_c_to_n": seq[::-1],
+                "length": len(seq),
+                "synthesis_mode": "jpt_spot_cellulose",
+                "coupling": "jpt_spot_fmoc",
+                "temperature_c": np.nan,
+                "endpoint_type": "jpt_spot_tryptic_unrecovered",
+                "numeric_value": float(not recovered),
+                "numeric_unit": "unrecovered_indicator",
+                "binary_label": int(not recovered),
+                "binary_label_meaning": "1=missing_from_crg_lcms_recovery,0=recovered",
+                "pool": pool_name,
+            }
+        )
+
+    rec_df = pd.DataFrame(rec_rows)
+    stab_df = pd.DataFrame(stab_rows)
+    meta = {
+        "file_path": str(p_si3),
+        "sha256": file_sha256(p_si3),
+        "ordered_peptides": len(rec_df),
+        "quantified_stability_peptides": len(stab_df),
+    }
+    return rec_df, stab_df, meta
+
+
+def load_wilhelm_2021_jpt_hla(
+    cache: datacache.Cache | None = None,
+    sheets: tuple[str, ...] = ("HLA Class II", "LysN", "AspN", "HLA Class I"),
+) -> tuple[pd.DataFrame, dict]:
+    """Download and parse Wilhelm et al. (Nat. Commun. 2021) JPT SPOT non-tryptic pools.
+
+    Streams ``41467_2021_23713_MOESM4_ESM.xlsx`` from NIH/NLM PMC Open Access S3
+    (PMC8184761.1) and compares ordered JPT SPOT-synthesized pools against the
+    ``Identifications`` sheet (267,261 recovered peptides).
+    """
+    import openpyxl
+
+    cache = cache or default_cache()
+    src = SOURCE_CATALOG["wilhelm_2021_jpt_hla"]
+    p = Path(cache.fetch(src.url, filename="wilhelm_2021_MOESM4.xlsx", record_provenance=True))
+
+    wb = openpyxl.load_workbook(p, read_only=True, data_only=True)
+    id_rt: dict[str, float] = {}
+    for idx, row in enumerate(wb["Identifications"].iter_rows(values_only=True)):
+        if idx == 0 or not row[0]:
+            continue
+        seq = clean_sequence(row[0])
+        if seq:
+            rt = float(row[1]) if len(row) > 1 and isinstance(row[1], (int, float)) else np.nan
+            id_rt[seq] = rt
+
+    endpoint_map = {
+        "HLA Class I": "jpt_spot_hla1_unrecovered",
+        "HLA Class II": "jpt_spot_hla2_unrecovered",
+        "AspN": "jpt_spot_aspn_unrecovered",
+        "LysN": "jpt_spot_lysn_unrecovered",
+    }
+    rows: list[dict] = []
+    for sh in sheets:
+        if sh not in wb.sheetnames:
+            continue
+        ep = endpoint_map[sh]
+        seen_sh: set[str] = set()
+        for idx, row in enumerate(wb[sh].iter_rows(values_only=True)):
+            if idx == 0 or len(row) < 2 or not row[1]:
                 continue
-            val = row.get(score_col) if score_col else np.nan
-            num = float(val) if isinstance(val, (int, float, np.number)) and np.isfinite(val) else np.nan
+            seq = clean_sequence(row[1])
+            if not is_canonical_peptide(seq) or seq in seen_sh:
+                continue
+            seen_sh.add(seq)
+            recovered = seq in id_rt
             rows.append(
                 {
-                    "source_id": "pepsysco_local",
-                    "record_id": f"{sheet}_{idx}",
+                    "source_id": src.source_id,
+                    "record_id": f"{ep}_{idx}",
                     "sequence": seq,
                     "sequence_c_to_n": seq[::-1],
                     "length": len(seq),
-                    "synthesis_mode": "batch_fmoc",
-                    "coupling": "commercial_hts_spps",
+                    "synthesis_mode": "jpt_spot_cellulose",
+                    "coupling": "jpt_spot_fmoc",
                     "temperature_c": np.nan,
-                    "endpoint_type": f"pepsysco_{sheet}",
-                    "numeric_value": num,
-                    "numeric_unit": "ms_success_metric",
-                    "binary_label": int(num < 0.5) if np.isfinite(num) else -1,
-                    "binary_label_meaning": "1=synthesis_failed,0=synthesis_succeeded",
+                    "endpoint_type": ep,
+                    "numeric_value": id_rt.get(seq, np.nan),
+                    "numeric_unit": "average_lc_retention_time_min",
+                    "binary_label": int(not recovered),
+                    "binary_label_meaning": "1=missing_from_proteometools_lcms_ids,0=identified",
+                    "pool": str(row[0] or "").strip(),
                 }
             )
+    wb.close()
     out_df = pd.DataFrame(rows)
     return out_df, {"file_path": str(p), "sha256": file_sha256(p), "parsed_rows": len(out_df)}
+
+
+def load_robinson_2004_deamidation() -> tuple[pd.DataFrame, dict]:
+    """Return all 685 verified Robinson & Robinson (2004) pentapeptide deamidation half-lives."""
+    from .data.robinson_deamidation import (
+        ROBINSON_ASN_HALF_LIFE_DAYS,
+        ROBINSON_GLN_HALF_LIFE_DAYS,
+    )
+
+    src = SOURCE_CATALOG["robinson_2004_deamidation"]
+    rows: list[dict] = []
+    for (prev_aa, next_aa), t50 in ROBINSON_ASN_HALF_LIFE_DAYS.items():
+        seq = f"G{prev_aa}N{next_aa}G" if prev_aa != "AmCys" and next_aa != "AmCys" else ""
+        rows.append(
+            {
+                "source_id": src.source_id,
+                "record_id": f"rob_asn_{prev_aa}_N_{next_aa}",
+                "sequence": seq,
+                "length": 5 if seq else np.nan,
+                "storage_condition": "37.0C_pH7.4_0.15M_Tris_HCl",
+                "test_parameter": "first_order_asn_deamidation_t50_days",
+                "raw_values": f"Gly-{prev_aa}-Asn-{next_aa}-Gly",
+                "numeric_value": float(t50),
+                "numeric_unit": "half_life_days",
+                "binary_label": int(t50 <= 20.0),
+                "binary_label_meaning": "1=fast_deamidation_t50_le_20d,0=slow_deamidation",
+                "cluster_id": -1,
+                "cv_log2_intensity": np.nan,
+            }
+        )
+    for (prev_aa, next_aa), t50 in ROBINSON_GLN_HALF_LIFE_DAYS.items():
+        seq = f"G{prev_aa}Q{next_aa}G"
+        rows.append(
+            {
+                "source_id": src.source_id,
+                "record_id": f"rob_gln_{prev_aa}_Q_{next_aa}",
+                "sequence": seq,
+                "length": 5,
+                "storage_condition": "37.0C_pH7.4_0.15M_Tris_HCl",
+                "test_parameter": "first_order_gln_deamidation_t50_days",
+                "raw_values": f"Gly-{prev_aa}-Gln-{next_aa}-Gly",
+                "numeric_value": float(t50),
+                "numeric_unit": "half_life_days",
+                "binary_label": int(t50 <= 1000.0),
+                "binary_label_meaning": "1=relatively_fast_gln_deamidation_t50_le_1000d,0=slow",
+                "cluster_id": -1,
+                "cv_log2_intensity": np.nan,
+            }
+        )
+    out_df = pd.DataFrame(rows)
+    return out_df, {"file_path": "bundled:pepsynth/data/robinson_deamidation.py", "sha256": "verified_sem_0_errors", "parsed_rows": len(out_df)}

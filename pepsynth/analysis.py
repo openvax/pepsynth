@@ -511,10 +511,131 @@ def run_feature_analysis(
                 "top_features": uni.head(30).to_dict(orient="records"),
             }
 
-    # 6. Cross-dataset transfer (evaluated without retuning): train on AFPS -> test on Truex 2020 commercial batch failures
-    if not afps_df.empty and not truex_batch.empty:
-        # Exclude ANY AFPS sequence that shares a >=10-aa substring with ANY Truex IMP
-        # (MIT Peptimizer omits the resin-loaded C-terminal residue, creating 1-aa shifted overlaps!)
+    # 5b. PepSySco (TC Peptide Lab ambient batch Wang/2-CTC + TBTU, N=1,771 + 15-mer length-controlled)
+    pepsysco = synth_df[
+        (synth_df["source_id"] == "pepsysco_batch") & (synth_df["binary_label"].isin([0, 1]))
+    ].drop_duplicates(subset=["sequence"]).copy()
+    feat_pepsysco = pd.DataFrame()
+    if not pepsysco.empty and pepsysco["binary_label"].nunique() == 2:
+        feat_pepsysco = compute_feature_table(pepsysco["sequence"])
+        y_ps = pepsysco["binary_label"].to_numpy(dtype=int)
+        report["benchmarks"]["pepsysco_batch_failure"] = {
+            "description": "PepSySco TC Peptide Lab ambient commercial batch Fmoc-SPPS (Wang/2-CTC + TBTU, MS1 ratio <50% fail)",
+            "n_samples": len(pepsysco),
+            "positive_rate": float(pepsysco["binary_label"].mean()),
+            "models": benchmark_model_families(feat_pepsysco, y_ps),
+            "top_features": univariate_feature_scan(feat_pepsysco, y_ps).head(30).to_dict(orient="records"),
+        }
+        ps15 = pepsysco[pepsysco["length"] == 15].reset_index(drop=True)
+        if len(ps15) >= 100 and ps15["binary_label"].nunique() == 2:
+            f15 = compute_feature_table(ps15["sequence"])
+            y15 = ps15["binary_label"].to_numpy(dtype=int)
+            report["benchmarks"]["pepsysco_batch_failure_15mers"] = {
+                "description": "PepSySco length-controlled 15-mer ambient commercial batch Fmoc-SPPS failures",
+                "n_samples": len(ps15),
+                "positive_rate": float(ps15["binary_label"].mean()),
+                "models": benchmark_model_families(f15, y15),
+                "top_features": univariate_feature_scan(f15, y15).head(30).to_dict(orient="records"),
+            }
+
+    # Helper for deterministic prevalence-preserving stratified subsample on 30k-125k JPT corpora
+    def _stratified_cap(df: pd.DataFrame, max_n: int = 10000, seed: int = 42) -> pd.DataFrame:
+        df = df.reset_index(drop=True)
+        if len(df) <= max_n:
+            return df
+        rng = np.random.default_rng(seed)
+        rate = float(df["binary_label"].mean())
+        pos_idx = df.index[df["binary_label"] == 1].to_numpy()
+        neg_idx = df.index[df["binary_label"] == 0].to_numpy()
+        n_pos = max(400, round(max_n * rate))
+        n_neg = max_n - n_pos
+        sel = np.concatenate(
+            [
+                rng.choice(pos_idx, size=min(n_pos, len(pos_idx)), replace=False),
+                rng.choice(neg_idx, size=min(n_neg, len(neg_idx)), replace=False),
+            ]
+        )
+        return df.iloc[sel].reset_index(drop=True)
+
+    # 5c. JPT SPOT Tryptic recovery (CRG si_002 ordered vs si_003 detected, 124,955 peptides)
+    jpt_tryp = synth_df[
+        (synth_df["source_id"] == "crg_2023_jpt_stability")
+        & (synth_df["endpoint_type"] == "jpt_spot_tryptic_unrecovered")
+        & (synth_df["binary_label"].isin([0, 1]))
+    ].drop_duplicates(subset=["sequence"])
+    feat_jpt_tryp = pd.DataFrame()
+    y_jpt_tryp = np.array([], dtype=int)
+    if len(jpt_tryp) >= 100 and jpt_tryp["binary_label"].nunique() == 2:
+        jpt_tryp_sub = _stratified_cap(jpt_tryp, max_n=10000, seed=42)
+        feat_jpt_tryp = compute_feature_table(jpt_tryp_sub["sequence"])
+        y_jpt_tryp = jpt_tryp_sub["binary_label"].to_numpy(dtype=int)
+        report["benchmarks"]["jpt_spot_tryptic_unrecovered"] = {
+            "description": f"JPT SPOT cellulose tryptic peptides unrecovered in CRG ProteomeTools LC-MS (full N={len(jpt_tryp):,}, stratified eval N={len(jpt_tryp_sub):,})",
+            "n_samples": len(jpt_tryp_sub),
+            "n_total_corpus": len(jpt_tryp),
+            "positive_rate": float(jpt_tryp["binary_label"].mean()),
+            "models": benchmark_model_families(feat_jpt_tryp, y_jpt_tryp),
+            "top_features": univariate_feature_scan(feat_jpt_tryp, y_jpt_tryp).head(30).to_dict(orient="records"),
+        }
+
+    # 5d. JPT SPOT Non-Tryptic HLA Class II recovery (Wilhelm 2021, 73,464 peptides, 10-25 aa)
+    jpt_hla2 = synth_df[
+        (synth_df["source_id"] == "wilhelm_2021_jpt_hla")
+        & (synth_df["endpoint_type"] == "jpt_spot_hla2_unrecovered")
+        & (synth_df["binary_label"].isin([0, 1]))
+    ].drop_duplicates(subset=["sequence"])
+    feat_jpt_hla2 = pd.DataFrame()
+    y_jpt_hla2 = np.array([], dtype=int)
+    if len(jpt_hla2) >= 100 and jpt_hla2["binary_label"].nunique() == 2:
+        jpt_hla2_sub = _stratified_cap(jpt_hla2, max_n=10000, seed=42)
+        feat_jpt_hla2 = compute_feature_table(jpt_hla2_sub["sequence"])
+        y_jpt_hla2 = jpt_hla2_sub["binary_label"].to_numpy(dtype=int)
+        report["benchmarks"]["jpt_spot_hla2_unrecovered"] = {
+            "description": f"JPT SPOT cellulose non-tryptic HLA Class II peptides (10-25 aa) unrecovered in ProteomeTools (full N={len(jpt_hla2):,}, eval N={len(jpt_hla2_sub):,})",
+            "n_samples": len(jpt_hla2_sub),
+            "n_total_corpus": len(jpt_hla2),
+            "positive_rate": float(jpt_hla2["binary_label"].mean()),
+            "models": benchmark_model_families(feat_jpt_hla2, y_jpt_hla2),
+            "top_features": univariate_feature_scan(feat_jpt_hla2, y_jpt_hla2).head(30).to_dict(orient="records"),
+        }
+
+    # 5e. JPT 21-Day Monotonic Aqueous Degradation at 4 C (CRG Cluster 2 degrading vs Cluster 3 stable)
+    stab_df = release.stability_outcomes
+    feat_crg_deg = pd.DataFrame()
+    y_crg_deg = np.array([], dtype=int)
+    if "cluster_id" in stab_df.columns:
+        crg_deg = stab_df[
+            (stab_df["source_id"] == "crg_2023_jpt_stability")
+            & (stab_df["cluster_id"].isin([2, 3]))
+        ].drop_duplicates(subset=["sequence"]).copy()
+        if len(crg_deg) >= 100:
+            crg_deg["binary_label"] = (crg_deg["cluster_id"] == 2).astype(int)
+            if crg_deg["binary_label"].nunique() == 2:
+                crg_deg_sub = _stratified_cap(crg_deg, max_n=10000, seed=42)
+                feat_crg_deg = compute_feature_table(crg_deg_sub["sequence"])
+                y_crg_deg = crg_deg_sub["binary_label"].to_numpy(dtype=int)
+                report["benchmarks"]["jpt_crg_aqueous_21d_degradation"] = {
+                    "description": f"CRG 21-day monotonic aqueous signal loss at 4 C in 0.1% FA on JPT peptides (Cluster 2 vs 3; full N={len(crg_deg):,}, eval N={len(crg_deg_sub):,})",
+                    "n_samples": len(crg_deg_sub),
+                    "n_total_corpus": len(crg_deg),
+                    "positive_rate": float(crg_deg["binary_label"].mean()),
+                    "models": benchmark_model_families(feat_crg_deg, y_crg_deg),
+                    "top_features": univariate_feature_scan(
+                        feat_crg_deg,
+                        y_crg_deg,
+                        y_continuous=-crg_deg_sub["numeric_value"].to_numpy(dtype=float),
+                    ).head(30).to_dict(orient="records"),
+                }
+
+    # 6. Cross-process transfer (evaluated without retuning) onto Truex 2020 commercial batch & <95% GMP purity
+    if not truex_batch.empty:
+        f_te = compute_feature_table(truex_batch["sequence"])
+        y_te_fail = truex_batch["binary_label"].to_numpy(dtype=int)
+        y_te_95 = (
+            truex_95["binary_label"].to_numpy(dtype=int)
+            if not truex_95.empty and len(truex_95) == len(truex_batch)
+            else None
+        )
         truex_seqs = set(truex_batch["sequence"])
         truex_10mers = {
             seq[i : i + 10]
@@ -530,17 +651,65 @@ def run_feature_analysis(
                 return False
             return any(seq[i : i + 10] in truex_10mers for i in range(len(seq) - 9))
 
-        overlap_mask = afps_df["sequence"].astype(str).map(_overlaps_truex)
-        train_afps = afps_df[~overlap_mask].copy()
-        n_excluded = int(overlap_mask.sum())
-        if len(train_afps) >= 50 and train_afps["binary_label"].nunique() == 2:
-            f_tr = compute_feature_table(train_afps["sequence"])
-            f_te = compute_feature_table(truex_batch["sequence"])
-            y_tr = train_afps["binary_label"].to_numpy(dtype=int)
-            y_te = truex_batch["binary_label"].to_numpy(dtype=int)
+        def _filter_truex_overlaps(
+            name: str,
+            feats: pd.DataFrame,
+            labels: np.ndarray,
+        ) -> tuple[str, pd.DataFrame, np.ndarray] | None:
+            mask = feats["sequence"].astype(str).map(_overlaps_truex).to_numpy(dtype=bool)
+            n_excl = int(mask.sum())
+            f_clean = feats.loc[~mask].reset_index(drop=True)
+            y_clean = labels[~mask]
+            if len(f_clean) < 50 or len(np.unique(y_clean)) < 2:
+                return None
+            note = f", excluded {n_excl} >=10-aa Truex overlaps" if n_excl > 0 else ""
+            return (f"{name} (n={len(f_clean)}{note})", f_clean, y_clean)
+
+        transfer_sources: list[tuple[str, pd.DataFrame, np.ndarray]] = []
+        if not afps_df.empty:
+            item = _filter_truex_overlaps(
+                "afps_on_resin_aggregation",
+                compute_feature_table(afps_df["sequence"]),
+                afps_df["binary_label"].to_numpy(dtype=int),
+            )
+            if item is not None:
+                transfer_sources.append(item)
+        if not feat_pepsysco.empty:
+            item = _filter_truex_overlaps(
+                "pepsysco_batch",
+                feat_pepsysco,
+                pepsysco["binary_label"].to_numpy(dtype=int),
+            )
+            if item is not None:
+                transfer_sources.append(item)
+        if not feat_jpt_tryp.empty:
+            item = _filter_truex_overlaps(
+                "jpt_spot_tryptic_unrecovered",
+                feat_jpt_tryp,
+                y_jpt_tryp,
+            )
+            if item is not None:
+                transfer_sources.append(item)
+        if not feat_jpt_hla2.empty:
+            item = _filter_truex_overlaps(
+                "jpt_spot_hla2_unrecovered",
+                feat_jpt_hla2,
+                y_jpt_hla2,
+            )
+            if item is not None:
+                transfer_sources.append(item)
+        if not feat_crg_deg.empty:
+            item = _filter_truex_overlaps(
+                "jpt_crg_aqueous_21d_degradation",
+                feat_crg_deg,
+                y_crg_deg,
+            )
+            if item is not None:
+                transfer_sources.append(item)
+
+        for src_label, f_tr, y_tr in transfer_sources:
             all_cols = [c for c in f_tr.columns if c not in ("sequence", "legacy_vaxrank_2016_score")]
             comp_cols = [f"aa_frac_{aa}" for aa in STANDARD_AAS] + ["length"]
-
             for m_name, cols, clf in [
                 ("aa_composition_plus_length_l2", comp_cols, make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))),
                 ("all_features_logistic_l2", all_cols, make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000))),
@@ -550,15 +719,25 @@ def run_feature_analysis(
                 probs = clf.predict_proba(f_te[cols].fillna(0.0).to_numpy(dtype=float))[:, 1]
                 report["cross_dataset_transfer"].append(
                     {
-                        "train": f"afps_on_resin_aggregation (n={len(train_afps)}, excluded {n_excluded} >=10-aa Truex overlaps)",
+                        "train": src_label,
                         "test": "truex_2020_batch_failure",
                         "model": m_name,
-                        "n_train": len(train_afps),
-                        "n_excluded_overlaps": n_excluded,
-                        "auroc": float(roc_auc_score(y_te, probs)),
-                        "pr_auc": float(average_precision_score(y_te, probs)),
+                        "n_train": len(f_tr),
+                        "auroc": float(roc_auc_score(y_te_fail, probs)),
+                        "pr_auc": float(average_precision_score(y_te_fail, probs)),
                     }
                 )
+                if y_te_95 is not None:
+                    report["cross_dataset_transfer"].append(
+                        {
+                            "train": src_label,
+                            "test": "truex_2020_batch_below_95pct",
+                            "model": m_name,
+                            "n_train": len(f_tr),
+                            "auroc": float(roc_auc_score(y_te_95, probs)),
+                            "pr_auc": float(average_precision_score(y_te_95, probs)),
+                        }
+                    )
 
     # 7. Manufactured Clinical SLPs (Ott 2017 + Keskin 2019 + Braun 2025 + Truex batch-succeeded) vs Failed Commercial IMPs
     mfg_seqs = set(

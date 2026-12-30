@@ -54,8 +54,8 @@ def test_sequence_normalization_and_catalog():
     assert not is_canonical_peptide("")
     open_sources = list_sources(include_local_only=False)
     all_sources = list_sources(include_local_only=True)
-    assert len(open_sources) >= 8
-    assert len(all_sources) > len(open_sources)
+    assert len(open_sources) == 13
+    assert len(all_sources) == len(open_sources)
 
 
 def test_open_release_roundtrip(tmp_path):

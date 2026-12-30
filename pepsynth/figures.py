@@ -23,6 +23,7 @@ STEEL = "#4a7c9b"
 SLATE = "#64748b"
 CORAL = "#c0392b"
 AMBER = "#c27803"
+PURPLE = "#6d28d9"
 LIGHT_GRAY = "#e2e8f0"
 BG_SOFT = "#f8fafc"
 
@@ -31,10 +32,10 @@ def _configure_matplotlib() -> None:
     plt.rcParams.update(
         {
             "font.family": "DejaVu Sans",
-            "font.size": 9.5,
-            "axes.titlesize": 11.5,
+            "font.size": 9.3,
+            "axes.titlesize": 11.2,
             "axes.titleweight": "bold",
-            "axes.labelsize": 10.0,
+            "axes.labelsize": 9.8,
             "axes.edgecolor": "#334155",
             "axes.linewidth": 0.8,
             "xtick.color": "#1e293b",
@@ -66,6 +67,10 @@ def plot_length_distributions(release: PepsynthRelease, out_path: Path) -> None:
     synth = release.synthesis_outcomes
     sol = release.solubility_aggregation
 
+    jpt_hla2_mask = (synth["source_id"] == "wilhelm_2021_jpt_hla") & (
+        synth["pool"].astype(str).str.startswith("TUM_HLA2_")
+    )
+
     groups: list[tuple[str, np.ndarray, str]] = [
         (
             "CPAD 2.0 Amyloid",
@@ -90,6 +95,30 @@ def plot_length_distributions(release: PepsynthRelease, out_path: Path) -> None:
             .dropna()
             .to_numpy(dtype=float),
             TEAL,
+        ),
+        (
+            "JPT ProteomeTools Tryptic (CRG)",
+            synth[synth["source_id"] == "crg_2023_jpt_stability"]
+            .drop_duplicates("sequence")["length"]
+            .dropna()
+            .to_numpy(dtype=float),
+            PURPLE,
+        ),
+        (
+            "JPT ProteomeTools HLA-II (Wilhelm)",
+            synth[jpt_hla2_mask]
+            .drop_duplicates("sequence")["length"]
+            .dropna()
+            .to_numpy(dtype=float),
+            PURPLE,
+        ),
+        (
+            "PepSySco Ambient Batch (TC Lab)",
+            synth[synth["source_id"] == "pepsysco_batch"]
+            .drop_duplicates("sequence")["length"]
+            .dropna()
+            .to_numpy(dtype=float),
+            AMBER,
         ),
         (
             "Truex 2020 Short Probes",
@@ -146,21 +175,21 @@ def plot_length_distributions(release: PepsynthRelease, out_path: Path) -> None:
             CORAL,
         ),
     ]
+    groups = [(lbl, vals, col) for lbl, vals, col in groups if len(vals) > 0]
 
-    fig, ax = plt.subplots(figsize=(8.6, 4.9))
-    ax.axvspan(15, 30, color="#ccfbf1", alpha=0.55, zorder=0, label="Clinical SLP design window (15-30 aa)")
+    fig, ax = plt.subplots(figsize=(8.8, 5.9))
+    ax.axvspan(15, 30, color="#ccfbf1", alpha=0.55, zorder=0)
     ax.axvline(15, color=TEAL, linestyle="--", linewidth=0.9, alpha=0.7, zorder=1)
     ax.axvline(30, color=TEAL, linestyle="--", linewidth=0.9, alpha=0.7, zorder=1)
 
     y_pos = np.arange(len(groups))
-    for i, (label, vals, color) in enumerate(groups):
+    for i, (_label, vals, color) in enumerate(groups):
         p5, q25, med, q75, p95 = np.percentile(vals, [5, 25, 50, 75, 95])
         vmin, vmax = float(vals.min()), float(vals.max())
-        # Full min-max whisker (clamped cleanly at x=55 for visual readability, annotated if longer)
         ax.hlines(i, vmin, min(vmax, 54.0), color=color, linewidth=1.2, alpha=0.45, zorder=2)
         ax.hlines(i, p5, min(p95, 54.0), color=color, linewidth=2.6, alpha=0.75, zorder=3)
-        ax.hlines(i, q25, min(q75, 54.0), color=color, linewidth=7.5, alpha=0.92, zorder=4)
-        ax.scatter([med], [i], color="white", edgecolor=color, s=55, linewidth=1.8, zorder=5)
+        ax.hlines(i, q25, min(q75, 54.0), color=color, linewidth=7.2, alpha=0.92, zorder=4)
+        ax.scatter([med], [i], color="white", edgecolor=color, s=50, linewidth=1.7, zorder=5)
         max_note = f"max {int(vmax)}" if vmax > 54 else f"{int(vmin)}-{int(vmax)}"
         ax.text(
             55.2,
@@ -168,16 +197,16 @@ def plot_length_distributions(release: PepsynthRelease, out_path: Path) -> None:
             f"N={len(vals):,} | med {med:.1f} ({max_note})",
             va="center",
             ha="left",
-            fontsize=8.5,
+            fontsize=8.2,
             color="#1e293b",
         )
 
     ax.set_yticks(y_pos)
-    ax.set_yticklabels([g[0] for g in groups], fontsize=9.2)
-    ax.set_xlim(0, 77)
+    ax.set_yticklabels([g[0] for g in groups], fontsize=8.8)
+    ax.set_xlim(0, 81)
     ax.set_xticks([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50])
     ax.set_xlabel("Peptide Length (amino acid residues)")
-    ax.set_title("Peptide Length Coverage Across Harmonized Datasets", pad=12, loc="left")
+    ax.set_title("Peptide Length Coverage Across Harmonized Open Datasets", pad=12, loc="left")
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     ax.grid(axis="x", linestyle=":", alpha=0.45, color="#94a3b8")
@@ -186,25 +215,32 @@ def plot_length_distributions(release: PepsynthRelease, out_path: Path) -> None:
         Patch(facecolor="#ccfbf1", edgecolor=TEAL, linestyle="--", label="Clinical SLP design window (15-30 residues)"),
         Patch(facecolor=NAVY, label="Clinical GMP vaccine cohorts (positive-only)"),
         Patch(facecolor=CORAL, label="Paired commercial batch vs. fast-flow (Truex 2020)"),
-        Patch(facecolor=TEAL, label="Fast-flow UV aggregation elongation datasets"),
-        Patch(facecolor=SLATE, label="Solution amyloid and protected-intermediate assays"),
+        Patch(facecolor=AMBER, label="Commercial ambient batch Fmoc-SPPS (PepSySco)"),
+        Patch(facecolor=PURPLE, label="JPT SPOT cellulose libraries (ProteomeTools / CRG)"),
+        Patch(facecolor=TEAL, label="Fast-flow UV aggregation datasets (90 °C)"),
+        Patch(facecolor=SLATE, label="Solution amyloid & protected organic assays"),
     ]
     ax.legend(
         handles=handles,
         loc="upper center",
-        bbox_to_anchor=(0.48, -0.15),
+        bbox_to_anchor=(0.48, -0.13),
         ncol=2,
         frameon=False,
-        fontsize=8.4,
+        fontsize=8.1,
     )
     fig.savefig(out_path)
     plt.close(fig)
 
 
 def plot_model_benchmarks(analysis: dict, out_path: Path) -> None:
-    """Figure 2: 5-fold CV AUROC comparison across all 6 empirical benchmarks."""
+    """Figure 2: 5-fold CV AUROC comparison across all 11 empirical benchmarks."""
     _configure_matplotlib()
     bench_order = [
+        ("pepsysco_batch_failure", "PepSySco Ambient Batch Failure\n(TC Peptide Lab, N = 1,771)"),
+        ("pepsysco_batch_failure_15mers", "PepSySco Ambient Batch Failure\n(15-mers only, N = 1,036)"),
+        ("jpt_spot_hla2_unrecovered", "JPT SPOT Non-Tryptic HLA Class II\n(Unrecovered, N = 10,000)"),
+        ("jpt_spot_tryptic_unrecovered", "JPT SPOT Tryptic ProteomeTools\n(Unrecovered, N = 10,000)"),
+        ("jpt_crg_aqueous_21d_degradation", "JPT 21-Day Aqueous Degradation\n(4 °C in 0.1% FA, N = 10,000)"),
         ("afps_on_resin_aggregation", "Fast-Flow On-Resin Aggregation\n(All lengths, N = 561)"),
         ("afps_on_resin_aggregation_slp_15_30aa", "Fast-Flow On-Resin Aggregation\n(15-30 residue SLPs, N = 230)"),
         ("truex_2020_batch_failure", "Commercial Batch Synthesis Failure\n(Hard ~30-mer IMPs, N = 29)"),
@@ -221,12 +257,14 @@ def plot_model_benchmarks(analysis: dict, out_path: Path) -> None:
     labels: list[str] = []
 
     short_model_map = {
-        "all_features_logistic_l2": "L2 Log.",
+        "all_features_logistic_l2": "L2",
         "all_features_random_forest": "RF",
         "all_features_hist_gbdt": "GBDT",
     }
 
     for key, label in bench_order:
+        if key not in analysis["benchmarks"]:
+            continue
         b = analysis["benchmarks"][key]
         by_model = {m["model"]: float(m["auroc"]) for m in b["models"]}
         labels.append(label)
@@ -240,13 +278,13 @@ def plot_model_benchmarks(analysis: dict, out_path: Path) -> None:
 
     y = np.arange(len(labels))
     h = 0.19
-    fig, ax = plt.subplots(figsize=(8.6, 5.2))
+    fig, ax = plt.subplots(figsize=(8.8, 7.8))
     ax.axvline(0.50, color="#64748b", linestyle="--", linewidth=1.0, zorder=1)
 
     b1 = ax.barh(y + 1.5 * h, legacy_vals, height=h, color="#94a3b8", label="Legacy 2016 Vaxrank rules (no retuning)")
     b2 = ax.barh(y + 0.5 * h, janin_vals, height=h, color=STEEL, label="Length + Janin hydropathy (L2 logistic)")
     b3 = ax.barh(y - 0.5 * h, comp_vals, height=h, color=TEAL, label="Amino acid composition + length (L2 logistic)")
-    b4 = ax.barh(y - 1.5 * h, best_vals, height=h, color=NAVY, label="Best 131-feature model (RF, GBDT, or L2 logistic)")
+    b4 = ax.barh(y - 1.5 * h, best_vals, height=h, color=NAVY, label="Best 133-feature model (RF, GBDT, or L2 logistic)")
 
     for bars, suffix_list in [
         (b1, None),
@@ -263,80 +301,80 @@ def plot_model_benchmarks(analysis: dict, out_path: Path) -> None:
                 tag,
                 va="center",
                 ha="left",
-                fontsize=7.8,
+                fontsize=7.3,
                 fontweight="bold" if suffix_list is not None else "normal",
                 color=NAVY if suffix_list is not None else "#334155",
             )
 
     ax.set_yticks(y)
-    ax.set_yticklabels(labels, fontsize=9.0)
+    ax.set_yticklabels(labels, fontsize=8.4)
     ax.invert_yaxis()
-    ax.set_xlim(0.32, 1.04)
+    ax.set_xlim(0.32, 1.05)
     ax.set_xlabel("Area Under the Receiver Operating Characteristic Curve (5-Fold Stratified CV AUROC)")
-    ax.set_title("Cross-Validated Discrimination Across Six Experimental Peptide Benchmarks", pad=36, loc="left")
+    ax.set_title("Cross-Validated Discrimination Across Eleven Experimental Peptide Benchmarks", pad=36, loc="left")
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     ax.grid(axis="x", linestyle=":", alpha=0.45, color="#94a3b8")
     ax.legend(
         loc="upper center",
-        bbox_to_anchor=(0.48, 1.13),
+        bbox_to_anchor=(0.48, 1.09),
         ncol=2,
         frameon=False,
-        fontsize=8.3,
+        fontsize=8.2,
     )
     fig.savefig(out_path)
     plt.close(fig)
 
 
 def plot_top_univariate_predictors(analysis: dict, out_path: Path) -> None:
-    """Figure 3: Strongest univariate sequence predictors across four failure mechanisms."""
+    """Figure 3: Strongest univariate sequence predictors across five failure mechanisms."""
     _configure_matplotlib()
 
     pretty_names = {
+        "janin_mean": "Mean Janin buried-residue scale (15-mers)",
+        "kd_hydrophobicity_mean": "Mean Kyte-Doolittle GRAVY (15-mers)",
+        "positive_fraction": "Basic residue fraction (Lys, Arg, His)",
+        "oxidation_prone_count": "Oxidation-prone residue count (Met, Trp, Cys)",
+        "methionine_count": "Total methionine count",
+        "hplc_retention_guo_sum": "Cumulative Guo RP-HPLC retention index",
+        "kd_cterm_7mer": "C-terminal 7-mer Kyte-Doolittle GRAVY",
+        "aggrescan_a3v_max_7mer": "Peak 7-mer AGGRESCAN aggregation score",
         "abs_net_charge_per_residue": "Absolute net charge per residue",
         "distance_from_neutral_pi": "Distance from neutral isoelectric point (|pI - 7|)",
         "eisenberg_hydrophobicity_mean": "Mean Eisenberg hydrophobicity",
-        "janin_mean": "Mean Janin buried-residue scale",
-        "hplc_retention_guo_sum": "Cumulative Guo RP-HPLC retention index",
         "kd_max_7mer": "Peak 7-mer Kyte-Doolittle GRAVY",
-        "aggrescan_a3v_max_7mer": "Peak 7-mer AGGRESCAN aggregation score",
-        "aa_frac_H": "Histidine residue fraction",
         "aa_frac_M": "Methionine residue fraction",
-        "methionine_count": "Total methionine count",
-        "aa_frac_F": "Phenylalanine residue fraction",
-        "oxidation_prone_count": "Oxidation-prone residue count (Met, Trp, Cys)",
         "aggrescan_a3v_max_5mer": "Peak 5-mer AGGRESCAN aggregation score",
         "cf_beta_max_7mer": "Peak 7-mer Chou-Fasman beta-sheet propensity",
         "proline_fraction": "Proline residue fraction (PeptSol)",
-        "beta_branched_pair_count": "Consecutive beta-branched pairs (PeptSol)",
     }
 
-    selected: list[tuple[str, str, str]] = [
-        ("afps_on_resin_aggregation_slp_15_30aa", "abs_net_charge_per_residue", "On-Resin Aggregation\n(15-30 aa SLPs)"),
-        ("afps_on_resin_aggregation_slp_15_30aa", "distance_from_neutral_pi", "On-Resin Aggregation\n(15-30 aa SLPs)"),
-        ("afps_on_resin_aggregation_slp_15_30aa", "eisenberg_hydrophobicity_mean", "On-Resin Aggregation\n(15-30 aa SLPs)"),
-        ("afps_on_resin_aggregation_slp_15_30aa", "janin_mean", "On-Resin Aggregation\n(15-30 aa SLPs)"),
-        ("truex_2020_batch_failure", "hplc_retention_guo_sum", "Commercial Batch\nFailure (~30-mer)"),
-        ("truex_2020_batch_failure", "kd_max_7mer", "Commercial Batch\nFailure (~30-mer)"),
-        ("truex_2020_batch_failure", "aggrescan_a3v_max_7mer", "Commercial Batch\nFailure (~30-mer)"),
-        ("truex_2020_batch_failure", "aa_frac_H", "Commercial Batch\nFailure (~30-mer)"),
-        ("truex_2020_batch_below_95pct", "aa_frac_M", "Sub-95% GMP Purity\n(~30-mer)"),
-        ("truex_2020_batch_below_95pct", "methionine_count", "Sub-95% GMP Purity\n(~30-mer)"),
-        ("truex_2020_batch_below_95pct", "aa_frac_F", "Sub-95% GMP Purity\n(~30-mer)"),
-        ("truex_2020_batch_below_95pct", "oxidation_prone_count", "Sub-95% GMP Purity\n(~30-mer)"),
-        ("cpad2_solution_amyloid", "aggrescan_a3v_max_5mer", "Solution Amyloid &\nOrganic Insolubility"),
-        ("cpad2_solution_amyloid", "cf_beta_max_7mer", "Solution Amyloid &\nOrganic Insolubility"),
-        ("peptsol_protected_insolubility", "proline_fraction", "Solution Amyloid &\nOrganic Insolubility"),
-        ("peptsol_protected_insolubility", "beta_branched_pair_count", "Solution Amyloid &\nOrganic Insolubility"),
+    selected: list[tuple[str, str, str, str]] = [
+        ("pepsysco_batch_failure_15mers", "janin_mean", "Ambient Batch SPPS\n(PepSySco 15-mers)", "Mean Janin scale (15-mers)"),
+        ("pepsysco_batch_failure_15mers", "kd_hydrophobicity_mean", "Ambient Batch SPPS\n(PepSySco 15-mers)", "Mean GRAVY hydropathy (15-mers)"),
+        ("pepsysco_batch_failure_15mers", "positive_fraction", "Ambient Batch SPPS\n(PepSySco 15-mers)", "Basic residue fraction (K, R, H)"),
+        ("jpt_spot_tryptic_unrecovered", "oxidation_prone_count", "JPT SPOT Recovery\n(Tryptic & HLA-II)", "Oxidation-prone count (JPT Tryptic)"),
+        ("jpt_spot_tryptic_unrecovered", "methionine_count", "JPT SPOT Recovery\n(Tryptic & HLA-II)", "Methionine count (JPT Tryptic)"),
+        ("jpt_spot_hla2_unrecovered", "hplc_retention_guo_sum", "JPT SPOT Recovery\n(Tryptic & HLA-II)", "Cumulative Guo retention (JPT HLA-II)"),
+        ("jpt_spot_hla2_unrecovered", "kd_cterm_7mer", "JPT SPOT Recovery\n(Tryptic & HLA-II)", "C-terminal 7-mer GRAVY (JPT HLA-II)"),
+        ("jpt_crg_aqueous_21d_degradation", "hplc_retention_guo_sum", "21-Day Aqueous Loss\n(4 °C, 0.1% FA)", "Cumulative Guo retention (adsorption)"),
+        ("jpt_crg_aqueous_21d_degradation", "aggrescan_a3v_max_7mer", "21-Day Aqueous Loss\n(4 °C, 0.1% FA)", "Peak 7-mer AGGRESCAN score"),
+        ("jpt_crg_aqueous_21d_degradation", "positive_fraction", "21-Day Aqueous Loss\n(4 °C, 0.1% FA)", "Basic residue fraction (aqueous)"),
+        ("afps_on_resin_aggregation_slp_15_30aa", "abs_net_charge_per_residue", "Fast-Flow On-Resin\n& Truex ~30-mers", "Absolute net charge / aa (AFPS SLPs)"),
+        ("afps_on_resin_aggregation_slp_15_30aa", "distance_from_neutral_pi", "Fast-Flow On-Resin\n& Truex ~30-mers", "Distance from neutral pI (AFPS SLPs)"),
+        ("truex_2020_batch_below_95pct", "aa_frac_M", "Fast-Flow On-Resin\n& Truex ~30-mers", "Methionine fraction (Truex <95% purity)"),
+        ("truex_2020_batch_failure", "hplc_retention_guo_sum", "Fast-Flow On-Resin\n& Truex ~30-mers", "Cumulative Guo retention (Truex batch)"),
+        ("cpad2_solution_amyloid", "aggrescan_a3v_max_5mer", "Solution Amyloid &\nOrganic Insolubility", "Peak 5-mer AGGRESCAN (CPAD 2.0)"),
+        ("peptsol_protected_insolubility", "proline_fraction", "Solution Amyloid &\nOrganic Insolubility", "Proline fraction (PeptSol organic)"),
     ]
 
     rows = []
-    for bench_key, feat_key, group_lbl in selected:
+    for bench_key, feat_key, group_lbl, display_lbl in selected:
         feats = {r["feature"]: float(r["auroc"]) for r in analysis["benchmarks"][bench_key]["top_features"]}
         auroc = feats[feat_key]
-        rows.append((pretty_names[feat_key], auroc, auroc - 0.5, group_lbl))
+        rows.append((display_lbl or pretty_names[feat_key], auroc, auroc - 0.5, group_lbl))
 
-    fig, ax = plt.subplots(figsize=(8.6, 5.8))
+    fig, ax = plt.subplots(figsize=(8.8, 6.2))
     y = np.arange(len(rows))
     ax.axvline(0.0, color="#334155", linewidth=1.0, zorder=2)
 
@@ -344,58 +382,58 @@ def plot_top_univariate_predictors(analysis: dict, out_path: Path) -> None:
     deltas = [r[2] for r in rows]
     ax.barh(y, deltas, height=0.64, color=colors, alpha=0.88, zorder=3)
 
-    for i, (fname, auroc, delta, _grp) in enumerate(rows):
+    for i, (_fname, auroc, delta, _grp) in enumerate(rows):
         offset = 0.012 if delta >= 0 else -0.012
         ha = "left" if delta >= 0 else "right"
         ax.text(
             delta + offset,
             i,
-            f"AUROC {auroc:.3f}",
+            f"{auroc:.3f}",
             va="center",
             ha=ha,
-            fontsize=8.1,
+            fontsize=8.0,
             fontweight="bold",
             color=CORAL if delta > 0 else TEAL,
         )
 
-    # Group separators and right-margin labels
-    for sep in (3.5, 7.5, 11.5):
+    for sep in (2.5, 6.5, 9.5, 13.5):
         ax.axhline(sep, color="#cbd5e1", linestyle="-", linewidth=0.9, zorder=1)
     for center_y, grp_text in [
-        (1.5, "On-Resin Aggregation\n(15-30 aa SLPs)"),
-        (5.5, "Commercial Batch\nFailure (~30-mer)"),
-        (9.5, "Sub-95% GMP Purity\n(~30-mer)"),
-        (13.5, "Solution Amyloid &\nOrganic Insolubility"),
+        (1.0, "Ambient Batch SPPS\n(PepSySco 15-mers)"),
+        (4.5, "JPT SPOT Recovery\n(Tryptic & HLA-II)"),
+        (8.0, "21-Day Aqueous Loss\n(4 °C, 0.1% FA)"),
+        (11.5, "Fast-Flow On-Resin\n& Truex ~30-mers"),
+        (14.5, "Solution Amyloid &\nOrganic Insolubility"),
     ]:
         ax.text(
-            0.52,
+            0.47,
             center_y,
             grp_text,
             va="center",
             ha="left",
-            fontsize=8.3,
+            fontsize=8.0,
             fontweight="bold",
             color=NAVY,
-            bbox={"boxstyle": "round,pad=0.3", "facecolor": BG_SOFT, "edgecolor": "#cbd5e1", "linewidth": 0.7},
+            bbox={"boxstyle": "round,pad=0.28", "facecolor": BG_SOFT, "edgecolor": "#cbd5e1", "linewidth": 0.7},
         )
 
     ax.set_yticks(y)
-    ax.set_yticklabels([r[0] for r in rows], fontsize=8.8)
+    ax.set_yticklabels([r[0] for r in rows], fontsize=8.4)
     ax.invert_yaxis()
-    ax.set_xlim(-0.44, 0.80)
-    ax.set_xticks([-0.4, -0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.3, 0.4])
-    ax.set_xticklabels(["-0.40", "-0.30", "-0.20", "-0.10", "0.00\n(chance)", "+0.10", "+0.20", "+0.30", "+0.40"])
+    ax.set_xlim(-0.36, 0.76)
+    ax.set_xticks([-0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.3, 0.4])
+    ax.set_xticklabels(["-0.30", "-0.20", "-0.10", "0.00\n(chance)", "+0.10", "+0.20", "+0.30", "+0.40"])
     ax.set_xlabel("Signed Univariate Effect (AUROC minus 0.50; Positive = Higher Risk, Negative = Protective)")
-    ax.set_title("Distinct Biophysical Predictors Govern Different Peptide Failure Mechanisms", pad=28, loc="left")
+    ax.set_title("Distinct Biophysical Predictors Govern Each Peptide Manufacturing Failure Mode", pad=28, loc="left")
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     ax.grid(axis="x", linestyle=":", alpha=0.45, color="#94a3b8")
 
     handles = [
-        Patch(facecolor=CORAL, alpha=0.88, label="Higher value increases synthesis failure, aggregation, or impurity risk"),
+        Patch(facecolor=CORAL, alpha=0.88, label="Higher value increases synthesis failure, unrecovery, or degradation risk"),
         Patch(facecolor=TEAL, alpha=0.88, label="Higher value is protective against failure or aggregation"),
     ]
-    ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.0, 1.09), ncol=2, frameon=False, fontsize=8.2)
+    ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.0, 1.08), ncol=2, frameon=False, fontsize=8.0)
     fig.savefig(out_path)
     plt.close(fig)
 
@@ -404,18 +442,23 @@ def plot_censoring_heatmap(audit: dict, out_path: Path) -> None:
     """Figure 4: Pre-synthesis censoring and enrichment heatmap vs length-matched human proteome."""
     _configure_matplotlib()
     df = pd.DataFrame(audit["censoring_matrix"])
+    available = set(df["dataset"].unique())
 
     dataset_order = [
-        ("peptimizer_afps", "MIT Peptimizer\nFast-Flow (N=442)"),
+        ("pepsysco_batch", "PepSySco Batch\n(N=1,771)"),
+        ("peptimizer_afps", "MIT Peptimizer\n(N=442)"),
         ("ai4aggregation_uzh", "UZH Fast-Flow\n(N=120)"),
+        ("jpt_proteometools_hla2", "JPT SPOT HLA-II\n(N=8,000)"),
+        ("jpt_proteometools_tryptic", "JPT SPOT Tryptic\n(N=8,000)"),
         ("truex_2020_imps", "Truex Hard IMPs\n(N=29)"),
-        ("truex_2020_failed_batch", "Truex Batch Fails\n(N=12)"),
+        ("truex_2020_failed_batch", "Truex Fails\n(N=12)"),
         ("ott_2017_melanoma_neovax", "Ott Melanoma\nGMP (N=98)"),
         ("keskin_2019_gbm_neovax", "Keskin GBM\nGMP (N=103)"),
         ("braun_2025_rcc_neovax", "Braun ccRCC\nGMP (N=130)"),
-        ("cpad2_amyloid", "CPAD 2.0 Amyloid\n(N=2,031)"),
-        ("peptsol_protected", "PeptSol Protected\n(N=66)"),
+        ("cpad2_amyloid", "CPAD 2.0\n(N=2,031)"),
+        ("peptsol_protected", "PeptSol\n(N=66)"),
     ]
+    dataset_order = [(k, lbl) for k, lbl in dataset_order if k in available]
 
     heuristic_order = [
         ("cysteine_ge_2", "At least 2 cysteines"),
@@ -448,7 +491,7 @@ def plot_censoring_heatmap(audit: dict, out_path: Path) -> None:
             mat_ratio[i, j] = float(row["selection_ratio"])
             mat_sig[i, j] = bool(np.isfinite(row["fdr_q"]) and row["fdr_q"] < 0.05)
 
-    fig, ax = plt.subplots(figsize=(9.2, 6.2))
+    fig, ax = plt.subplots(figsize=(10.2, 6.4))
     im = ax.imshow(mat_log2, cmap="RdBu_r", vmin=-3.0, vmax=3.0, aspect="auto")
 
     for i in range(mat_log2.shape[0]):
@@ -456,7 +499,12 @@ def plot_censoring_heatmap(audit: dict, out_path: Path) -> None:
             val = mat_log2[i, j]
             rat = mat_ratio[i, j]
             sig = "*" if mat_sig[i, j] else ""
-            txt = f"{rat:.1f}x{sig}" if rat < 10 else f"{rat:.0f}x{sig}"
+            if 0 < rat < 0.1:
+                txt = f"{rat:.2f}x{sig}"
+            elif rat < 10:
+                txt = f"{rat:.1f}x{sig}"
+            else:
+                txt = f"{rat:.0f}x{sig}"
             txt_color = "white" if abs(val) >= 1.55 else "#0f172a"
             ax.text(
                 j,
@@ -464,33 +512,35 @@ def plot_censoring_heatmap(audit: dict, out_path: Path) -> None:
                 txt,
                 ha="center",
                 va="center",
-                fontsize=7.6,
+                fontsize=7.0,
                 fontweight="bold" if mat_sig[i, j] else "normal",
                 color=txt_color,
             )
 
-    # Subtle vertical divider framing Clinical GMP Survivor Cohorts
-    ax.axvline(3.5, color="#0f172a", linewidth=1.4)
-    ax.axvline(6.5, color="#0f172a", linewidth=1.4)
+    # Vertical dividers: Academic/Vendor Synthesis | JPT SPOT | Truex | Clinical GMP | Solution
+    for div in (2.5, 4.5, 6.5, 9.5):
+        if div < len(dataset_order) - 0.5:
+            ax.axvline(div, color="#0f172a", linewidth=1.2)
 
     ax.set_xticks(np.arange(len(dataset_order)))
-    ax.set_xticklabels([d[1] for d in dataset_order], fontsize=8.0, rotation=24, ha="right")
+    ax.set_xticklabels([d[1] for d in dataset_order], fontsize=7.6, rotation=26, ha="right")
     ax.set_yticks(np.arange(len(heuristic_order)))
-    ax.set_yticklabels([h[1] for h in heuristic_order], fontsize=8.6)
+    ax.set_yticklabels([h[1] for h in heuristic_order], fontsize=8.4)
     ax.set_title(
         "Selection Ratio vs. Length-Matched Human Proteome (Blue = Censored/Depleted, Red = Enriched)",
         pad=14,
         loc="left",
     )
 
-    cbar = fig.colorbar(im, ax=ax, fraction=0.026, pad=0.02)
-    cbar.set_label("Smoothed log2(Observed / Length-Matched Human Null)", fontsize=8.8)
+    cbar = fig.colorbar(im, ax=ax, fraction=0.024, pad=0.02)
+    cbar.set_label("Smoothed log2(Observed / Length-Matched Human Null)", fontsize=8.6)
     ax.text(
         0.0,
-        -0.21,
-        "Cell labels show Observed / Expected ratio relative to 14,000 uncensored Ensembl Release 115 human peptides; * indicates Benjamini-Hochberg FDR < 0.05.",
+        -0.22,
+        "Cell labels show Observed / Expected ratio vs. 14,000 uncensored Ensembl Release 115 human peptides; * indicates Benjamini-Hochberg FDR < 0.05.\n"
+        "Note: JPT SPOT Tryptic depletes C-terminal Cys, Pro, and His mechanically because tryptic digests terminate in Lys or Arg.",
         transform=ax.transAxes,
-        fontsize=8.0,
+        fontsize=7.7,
         color="#475569",
     )
     fig.savefig(out_path)
@@ -508,7 +558,7 @@ def plot_unseen_peptide_space(release: PepsynthRelease, out_path: Path) -> None:
         set(
             synth[
                 synth["source_id"].isin(
-                    ["ai4aggregation_uzh", "peptimizer_afps", "truex_2020_neoantigens"]
+                    ["ai4aggregation_uzh", "peptimizer_afps", "pepsysco_batch", "truex_2020_neoantigens"]
                 )
                 & (synth["sequence"].astype(str) != "")
                 & (synth["length"].between(15, 35))
@@ -541,7 +591,6 @@ def plot_unseen_peptide_space(release: PepsynthRelease, out_path: Path) -> None:
 
     fig, ax = plt.subplots(figsize=(8.6, 5.2))
 
-    # Shade high-hydrophobicity / late-eluting blind-spot zone
     blind_rect = Rectangle(
         (1.5, 80.0),
         3.2,
@@ -564,26 +613,26 @@ def plot_unseen_peptide_space(release: PepsynthRelease, out_path: Path) -> None:
         zorder=1,
     )
     ax.scatter(
+        f_lab["kd_max_7mer"],
+        f_lab["hplc_retention_guo_sum"],
+        s=18,
+        facecolors="none",
+        edgecolors=TEAL,
+        linewidths=0.7,
+        alpha=0.62,
+        label=f"Labeled 15-35 residue synthesis peptides (incl. PepSySco, N = {len(f_lab):,})",
+        zorder=3,
+    )
+    ax.scatter(
         f_gmp["kd_max_7mer"],
         f_gmp["hplc_retention_guo_sum"],
         s=24,
         marker="^",
         color=NAVY,
-        alpha=0.65,
+        alpha=0.68,
         edgecolors="white",
         linewidths=0.35,
         label=f"Manufactured clinical GMP SLPs (N = {len(f_gmp):,})",
-        zorder=3,
-    )
-    ax.scatter(
-        f_lab["kd_max_7mer"],
-        f_lab["hplc_retention_guo_sum"],
-        s=26,
-        facecolors="none",
-        edgecolors=TEAL,
-        linewidths=0.95,
-        alpha=0.80,
-        label=f"Labeled 15-35 residue synthesis peptides (N = {len(f_lab):,})",
         zorder=4,
     )
     ax.scatter(
@@ -603,10 +652,10 @@ def plot_unseen_peptide_space(release: PepsynthRelease, out_path: Path) -> None:
 
     ax.text(
         2.56,
-        142.0,
-        "Under-sampled high-hydrophobicity\nand late-eluting purification zone:\n"
-        "15.4% of human 25-30-mers have\nGuo retention > 80, yet only 4\nbatch-labeled peptides and 5 GMP\nsurvivors fall above this line",
-        fontsize=8.2,
+        145.0,
+        "Persistent 20-30 residue blind spot:\n"
+        "15.4% of human 25-30-mers exceed\nGuo retention 80, yet even after\nadding PepSySco (1,771 peptides),\nonly 4 >=20-aa batch peptides and\n5 GMP survivors fall above this line",
+        fontsize=8.0,
         color="#7f1d1d",
         va="top",
         ha="left",
@@ -650,7 +699,7 @@ def plot_unseen_peptide_space(release: PepsynthRelease, out_path: Path) -> None:
         bbox_to_anchor=(0.48, 1.13),
         ncol=2,
         frameon=False,
-        fontsize=8.2,
+        fontsize=8.0,
         markerscale=1.1,
     )
     fig.savefig(out_path)
@@ -713,12 +762,259 @@ def plot_afps_onset_by_position(release: PepsynthRelease, out_path: Path) -> Non
     plt.close(fig)
 
 
+def plot_cross_process_transfer(analysis: dict, out_path: Path) -> None:
+    """Figure 7: Leak-free cross-process transfer onto Truex 2020 commercial GMP batch outcomes."""
+    _configure_matplotlib()
+    transfers = analysis.get("cross_dataset_transfer", [])
+    if not transfers:
+        return
+
+    # Pick the best leak-free model per training source for each target endpoint
+    sources = [
+        ("legacy", "Legacy 2016 Vaxrank Rules\n(Hand-tuned baseline)"),
+        ("afps_on_resin_aggregation", "90 °C Fast-Flow AFPS\n(MIT + UZH, N = 534)"),
+        ("pepsysco_batch", "Ambient Batch Fmoc-SPPS\n(PepSySco TC Lab, N = 1,771)"),
+        ("jpt_spot_hla2_unrecovered", "JPT SPOT Cellulose HLA-II\n(Wilhelm 2021, N = 10,000)"),
+        ("jpt_spot_tryptic_unrecovered", "JPT SPOT Cellulose Tryptic\n(CRG ProteomeTools, N = 9,999)"),
+        ("jpt_crg_aqueous_21d_degradation", "JPT 21-Day Aqueous Loss\n(4 °C in 0.1% FA, N = 10,000)"),
+    ]
+
+    model_short = {
+        "aa_composition_plus_length_l2": "Composition",
+        "all_features_logistic_l2": "L2 Logistic",
+        "all_features_random_forest": "Random Forest",
+    }
+
+    fail_vals: list[float] = []
+    fail_tags: list[str] = []
+    purity_vals: list[float] = []
+    purity_tags: list[str] = []
+    labels: list[str] = []
+
+    for key, lbl in sources:
+        labels.append(lbl)
+        if key == "legacy":
+            f_auroc = next(
+                float(m["auroc"])
+                for m in analysis["benchmarks"]["truex_2020_batch_failure"]["models"]
+                if m["model"] == "legacy_vaxrank_2016_rules"
+            )
+            p_auroc = next(
+                float(m["auroc"])
+                for m in analysis["benchmarks"]["truex_2020_batch_below_95pct"]["models"]
+                if m["model"] == "legacy_vaxrank_2016_rules"
+            )
+            fail_vals.append(f_auroc)
+            fail_tags.append(f"{f_auroc:.3f}")
+            purity_vals.append(p_auroc)
+            purity_tags.append(f"{p_auroc:.3f}")
+            continue
+
+        f_rows = [t for t in transfers if t["train"].startswith(key) and t["test"] == "truex_2020_batch_failure"]
+        p_rows = [t for t in transfers if t["train"].startswith(key) and t["test"] == "truex_2020_batch_below_95pct"]
+        if f_rows:
+            best_f = max(f_rows, key=lambda r: float(r["auroc"]))
+            fail_vals.append(float(best_f["auroc"]))
+            fail_tags.append(f"{float(best_f['auroc']):.3f} ({model_short.get(best_f['model'], best_f['model'])})")
+        else:
+            fail_vals.append(0.5)
+            fail_tags.append("n/a")
+        if p_rows:
+            best_p = max(p_rows, key=lambda r: float(r["auroc"]))
+            purity_vals.append(float(best_p["auroc"]))
+            purity_tags.append(f"{float(best_p['auroc']):.3f} ({model_short.get(best_p['model'], best_p['model'])})")
+        else:
+            purity_vals.append(0.5)
+            purity_tags.append("n/a")
+
+    y = np.arange(len(labels))
+    h = 0.34
+    fig, ax = plt.subplots(figsize=(8.6, 4.9))
+    ax.axvline(0.50, color="#64748b", linestyle="--", linewidth=1.0, zorder=1)
+
+    b1 = ax.barh(y - h / 2, fail_vals, height=h, color=CORAL, alpha=0.9, label="Complete commercial batch failure (12/29 failed)")
+    b2 = ax.barh(y + h / 2, purity_vals, height=h, color=NAVY, alpha=0.9, label="Failed or below 95% GMP HPLC purity (19/29)")
+
+    for bars, tags, col in [(b1, fail_tags, CORAL), (b2, purity_tags, NAVY)]:
+        for bar, tag in zip(bars, tags, strict=True):
+            w = bar.get_width()
+            ax.text(
+                w + 0.01,
+                bar.get_y() + bar.get_height() / 2.0,
+                tag,
+                va="center",
+                ha="left",
+                fontsize=8.2,
+                fontweight="bold" if w >= 0.75 else "normal",
+                color=col if w >= 0.75 else "#1e293b",
+            )
+
+    ax.set_yticks(y)
+    ax.set_yticklabels(labels, fontsize=8.8)
+    ax.invert_yaxis()
+    ax.set_xlim(0.32, 1.12)
+    ax.set_xticks([0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
+    ax.set_xlabel("Held-Out AUROC on Truex 2020 Clinical ~30-mers (Evaluated Without Retuning)")
+    ax.set_title("Cross-Process Transfer Confirms Process-Matched Batch and Oxidation Mechanisms", pad=34, loc="left")
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.grid(axis="x", linestyle=":", alpha=0.45, color="#94a3b8")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.48, 1.12), ncol=2, frameon=False, fontsize=8.3)
+    fig.savefig(out_path)
+    plt.close(fig)
+
+
+def plot_motif_risk_by_process(release: PepsynthRelease, out_path: Path) -> None:
+    """Figure 8: Motif-level failure / degradation relative risk across 4 synthesis & storage regimes."""
+    _configure_matplotlib()
+    s = release.synthesis_outcomes
+    st = release.stability_outcomes
+
+    cohorts: list[tuple[str, pd.DataFrame, str]] = [
+        (
+            "PepSySco Batch\nWang / 2-CTC Resin\n(N = 1,771)",
+            s[s["source_id"] == "pepsysco_batch"],
+            "binary_label",
+        ),
+        (
+            "JPT SPOT HLA-II\nCellulose Ester\n(N = 73,464)",
+            s[(s["source_id"] == "wilhelm_2021_jpt_hla") & s["pool"].astype(str).str.startswith("TUM_HLA2_")],
+            "binary_label",
+        ),
+        (
+            "JPT SPOT Tryptic\nCellulose Ester\n(N = 124,955)",
+            s[s["source_id"] == "crg_2023_jpt_stability"],
+            "binary_label",
+        ),
+        (
+            "JPT 21-Day Aqueous\n0.1% FA at 4 °C\n(N = 93,219)",
+            st[(st["source_id"] == "crg_2023_jpt_stability") & (st["cluster_id"].isin([2.0, 3.0]))].assign(
+                deg=lambda d: (d["cluster_id"] == 2.0).astype(float)
+            ),
+            "deg",
+        ),
+    ]
+
+    motifs: list[tuple[str, str]] = [
+        ("N-terminal cysteine", "nterm_c"),
+        ("N-terminal glutamine", "nterm_q"),
+        ("N-terminal glutamate", "nterm_e"),
+        ("C-terminal proline (DKP)", "cterm_p"),
+        ("C-terminal cysteine", "cterm_c"),
+        ("Asn-Gly deamidation site", "ng"),
+        ("Asp-Pro acid-labile bond", "dp"),
+        ("Asp-Gly aspartimide site", "dg"),
+        ("At least 2 cysteines", "c2"),
+        ("At least 1 methionine", "m1"),
+        ("At least 1 tryptophan", "w1"),
+    ]
+
+    def _mask(seqs: pd.Series, key: str) -> pd.Series:
+        if key == "nterm_c":
+            return seqs.str.startswith("C")
+        if key == "nterm_q":
+            return seqs.str.startswith("Q")
+        if key == "nterm_e":
+            return seqs.str.startswith("E")
+        if key == "cterm_p":
+            return seqs.str.endswith("P")
+        if key == "cterm_c":
+            return seqs.str.endswith("C")
+        if key == "ng":
+            return seqs.str.contains("NG", regex=False)
+        if key == "dp":
+            return seqs.str.contains("DP", regex=False)
+        if key == "dg":
+            return seqs.str.contains("DG", regex=False)
+        if key == "c2":
+            return seqs.str.count("C") >= 2
+        if key == "m1":
+            return seqs.str.contains("M", regex=False)
+        if key == "w1":
+            return seqs.str.contains("W", regex=False)
+        raise ValueError(key)
+
+    mat_log2 = np.full((len(motifs), len(cohorts)), np.nan, dtype=float)
+    labels_txt = [["" for _ in cohorts] for _ in motifs]
+
+    for j, (cname, df, lcol) in enumerate(cohorts):
+        seqs = df["sequence"].astype(str)
+        y = df[lcol].astype(float)
+        is_tryptic_cohort = "Tryptic" in cname or "Aqueous" in cname
+        for i, (_mlbl, mkey) in enumerate(motifs):
+            # C-terminal P and C in tryptic cohorts are mechanically absent/unsearchable in MaxQuant tryptic mode
+            if is_tryptic_cohort and mkey in ("cterm_p", "cterm_c"):
+                labels_txt[i][j] = "tryptic\n(K/R only)"
+                continue
+            m = _mask(seqs, mkey)
+            n_pos = int(m.sum())
+            if n_pos < 10:
+                labels_txt[i][j] = f"n={n_pos}"
+                continue
+            r_pos = float(y[m].mean())
+            r_neg = float(y[~m].mean())
+            rr = r_pos / r_neg if r_neg > 0 else float("nan")
+            mat_log2[i, j] = float(np.clip(np.log2(max(rr, 0.125)), -2.2, 2.2))
+            labels_txt[i][j] = f"{rr:.2f}x\n({r_pos * 100:.0f}%)"
+
+    fig, ax = plt.subplots(figsize=(8.6, 5.8))
+    cmap = plt.get_cmap("RdBu_r").copy()
+    cmap.set_bad("#f1f5f9")
+    im = ax.imshow(mat_log2, cmap=cmap, vmin=-2.2, vmax=2.2, aspect="auto")
+
+    for i in range(len(motifs)):
+        for j in range(len(cohorts)):
+            val = mat_log2[i, j]
+            txt = labels_txt[i][j]
+            if np.isnan(val):
+                ax.text(j, i, txt, ha="center", va="center", fontsize=7.6, color="#64748b", style="italic")
+            else:
+                txt_color = "white" if abs(val) >= 1.2 else "#0f172a"
+                ax.text(
+                    j,
+                    i,
+                    txt,
+                    ha="center",
+                    va="center",
+                    fontsize=8.2,
+                    fontweight="bold" if abs(val) >= 0.58 else "normal",
+                    color=txt_color,
+                )
+
+    ax.axvline(0.5, color="#0f172a", linewidth=1.2)
+    ax.axvline(2.5, color="#0f172a", linewidth=1.2)
+
+    ax.set_xticks(np.arange(len(cohorts)))
+    ax.set_xticklabels([c[0] for c in cohorts], fontsize=8.6)
+    ax.set_yticks(np.arange(len(motifs)))
+    ax.set_yticklabels([m[0] for m in motifs], fontsize=8.8)
+    ax.set_title(
+        "Empirical Relative Risk of Chemical Motifs Depends on Resin Linker, Synthesis Mode, and Storage pH",
+        pad=14,
+        loc="left",
+    )
+
+    cbar = fig.colorbar(im, ax=ax, fraction=0.03, pad=0.02)
+    cbar.set_label("log2 Relative Risk (Motif Present vs. Absent)", fontsize=8.6)
+    ax.text(
+        0.0,
+        -0.21,
+        "Cells show relative failure or degradation risk and absolute risk (%) when motif is present. Note C-terminal Pro flips from protective\n"
+        "(0.53x on 2-CTC resin in PepSySco) to 1.94x risk on JPT cellulose ester, while N-terminal Gln degrades in aqueous 0.1% FA (2.17x) but not dry synthesis.",
+        transform=ax.transAxes,
+        fontsize=7.8,
+        color="#475569",
+    )
+    fig.savefig(out_path)
+    plt.close(fig)
+
+
 def generate_all_figures(
     release: PepsynthRelease,
     analysis_dir: Path | str,
     figures_dir: Path | str,
 ) -> list[Path]:
-    """Generate all six publication figures for the technical report."""
+    """Generate all eight publication figures for the technical report."""
     adir = Path(analysis_dir)
     fdir = Path(figures_dir)
     fdir.mkdir(parents=True, exist_ok=True)
@@ -733,6 +1029,8 @@ def generate_all_figures(
         fdir / "fig4_censoring_bias_heatmap.png",
         fdir / "fig5_unseen_peptide_space.png",
         fdir / "fig6_afps_onset_and_coupling.png",
+        fdir / "fig7_cross_process_transfer.png",
+        fdir / "fig8_motif_risk_by_process.png",
     ]
     plot_length_distributions(release, outputs[0])
     plot_model_benchmarks(analysis, outputs[1])
@@ -740,4 +1038,6 @@ def generate_all_figures(
     plot_censoring_heatmap(audit, outputs[3])
     plot_unseen_peptide_space(release, outputs[4])
     plot_afps_onset_by_position(release, outputs[5])
+    plot_cross_process_transfer(analysis, outputs[6])
+    plot_motif_risk_by_process(release, outputs[7])
     return outputs

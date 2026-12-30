@@ -3,6 +3,13 @@
 from .analysis import run_feature_analysis
 from .catalog import SOURCE_CATALOG, DatasetSource, list_sources
 from .censoring import run_censoring_and_coverage_audit, sample_human_proteome_null
+from .data import (
+    ROBINSON_ASN_HALF_LIFE_DAYS,
+    ROBINSON_GLN_HALF_LIFE_DAYS,
+    robinson_asn_half_life_days,
+    robinson_gln_half_life_days,
+    robinson_sequence_deamidation_profile,
+)
 from .features import (
     FEATURE_GROUPS,
     compute_feature_table,
@@ -21,6 +28,8 @@ from .version import __version__
 __all__ = [
     "DEFAULT_PUBLIC_SOURCES",
     "FEATURE_GROUPS",
+    "ROBINSON_ASN_HALF_LIFE_DAYS",
+    "ROBINSON_GLN_HALF_LIFE_DAYS",
     "SOURCE_CATALOG",
     "DatasetSource",
     "PepsynthRelease",
@@ -32,6 +41,9 @@ __all__ = [
     "open_release",
     "peptide_features",
     "peptide_id_for_sequence",
+    "robinson_asn_half_life_days",
+    "robinson_gln_half_life_days",
+    "robinson_sequence_deamidation_profile",
     "run_censoring_and_coverage_audit",
     "run_feature_analysis",
     "sample_human_proteome_null",
