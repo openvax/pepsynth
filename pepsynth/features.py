@@ -13,6 +13,8 @@ from collections.abc import Iterable
 
 import pandas as pd
 
+from .data.robinson_deamidation import robinson_sequence_deamidation_profile
+
 STANDARD_AAS = "ACDEFGHIKLMNPQRSTVWY"
 
 # Kyte & Doolittle (1982), J. Mol. Biol. 157:105-132
@@ -420,8 +422,6 @@ def peptide_features(sequence: str) -> dict[str, float]:
     aspartimide_weighted = 0.0
     aspartimide_cycle_exposure = 0.0
     glutarimide_count = 0
-    min_asn_t50 = 1000.0
-    deam_hazard = 0.0
     vicinal_cys = 0
     pseudoproline_sites = 0
     cterm_zone_start = max(0, n - 15)
@@ -441,10 +441,6 @@ def peptide_features(sequence: str) -> dict[str, float]:
             aspartimide_cycle_exposure += w * i
         if di in ("EG", "ES"):
             glutarimide_count += 1
-        if di in ASN_DEAMIDATION_T50_DAYS:
-            t50 = ASN_DEAMIDATION_T50_DAYS[di]
-            min_asn_t50 = min(min_asn_t50, t50)
-            deam_hazard += math.log(2.0) / t50
         if a == "C" and b == "C":
             vicinal_cys += 1
         if i >= cterm_zone_start and b in ("S", "T"):
@@ -452,6 +448,12 @@ def peptide_features(sequence: str) -> dict[str, float]:
     for i in range(n - 2):
         if seq[i] == "C" and seq[i + 2] == "C":
             vicinal_cys += 1
+
+    robinson = robinson_sequence_deamidation_profile(seq)
+    min_asn_t50 = robinson["min_asn_deamidation_t50_days"]
+    min_gln_t50 = robinson["min_gln_deamidation_t50_days"]
+    deam_hazard = robinson["deamidation_hazard_sum"]
+    fast_deam_sites = robinson["fast_deamidation_sites"]
 
     cys_count = counts["C"]
     his_count = counts["H"]
@@ -585,7 +587,9 @@ def peptide_features(sequence: str) -> dict[str, float]:
         "asn_gly_count": float(seq.count("NG")),
         "asn_ser_count": float(seq.count("NS")),
         "min_asn_deamidation_t50_days": min_asn_t50,
+        "min_gln_deamidation_t50_days": min_gln_t50,
         "deamidation_hazard_sum": deam_hazard,
+        "fast_deamidation_sites": fast_deam_sites,
         "methionine_count": float(met_count),
         "tryptophan_count": float(trp_count),
         "oxidation_prone_count": float(met_count + cys_count + trp_count + his_count),

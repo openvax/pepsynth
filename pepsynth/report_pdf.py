@@ -25,6 +25,8 @@ from reportlab.platypus import (
     TableStyle,
 )
 
+from .version import __version__
+
 NAVY = colors.HexColor("#1b365d")
 TEAL = colors.HexColor("#0f766e")
 SLATE = colors.HexColor("#475569")
@@ -568,7 +570,11 @@ def _draw_header_footer(canvas, doc) -> None:
         canvas.line(0.9 * inch, letter[1] - 0.62 * inch, letter[0] - 0.9 * inch, letter[1] - 0.62 * inch)
         canvas.setFont("Times-Italic", 8.2)
         canvas.setFillColor(SLATE)
-        canvas.drawString(0.9 * inch, letter[1] - 0.55 * inch, "pepsynth v0.2.0 — Empirical Audit of Open Peptide Synthesis Datasets")
+        canvas.drawString(
+            0.9 * inch,
+            letter[1] - 0.55 * inch,
+            f"pepsynth v{__version__} — Empirical Audit of Open Peptide Synthesis Datasets",
+        )
         canvas.drawRightString(letter[0] - 0.9 * inch, letter[1] - 0.55 * inch, "2026-12-30")
 
     canvas.setFont("Times-Roman", 8.5)
@@ -594,7 +600,7 @@ def compile_technical_report_pdf(md_path: Path | str, pdf_path: Path | str) -> P
             rightMargin=0.9 * inch,
             topMargin=0.82 * inch,
             bottomMargin=0.78 * inch,
-            title="pepsynth v0.2.0 Technical Report",
+            title=f"pepsynth v{__version__} Technical Report",
             author="OpenVax / PIRL-UNC",
         )
         story = _build_story(src, page_map, styles)

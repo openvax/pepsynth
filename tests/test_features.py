@@ -59,8 +59,8 @@ def test_chemical_stability_and_deamidation_features():
     slow_deam = peptide_features("AAANPAAAAA")
     assert fast_deam["asn_gly_count"] == 1.0
     assert fast_deam["asp_pro_bonds"] == 1.0
-    assert fast_deam["min_asn_deamidation_t50_days"] == pytest.approx(1.0)
-    assert slow_deam["min_asn_deamidation_t50_days"] == pytest.approx(300.0)
+    assert fast_deam["min_asn_deamidation_t50_days"] == pytest.approx(1.05)
+    assert slow_deam["min_asn_deamidation_t50_days"] == pytest.approx(7370.0)
     assert fast_deam["deamidation_hazard_sum"] > slow_deam["deamidation_hazard_sum"]
 
     dpp4 = peptide_features("APSIINFEKL")

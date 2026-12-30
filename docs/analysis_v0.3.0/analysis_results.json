@@ -1,0 +1,4756 @@
+{
+  "benchmarks": {
+    "afps_on_resin_aggregation": {
+      "description": "Combined AI4Aggregation UZH + MIT Peptimizer unique peptides (AF > 20% on-resin aggregation)",
+      "n_samples": 561,
+      "positive_rate": 0.5793226381461676,
+      "models": [
+        {
+          "model": "legacy_vaxrank_2016_rules",
+          "cv": "zero_shot",
+          "auroc": 0.5583181225554108,
+          "pr_auc": 0.6232878976847847,
+          "n_features": 10
+        },
+        {
+          "model": "pepsysco_style_length_janin_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.7361668839634942,
+          "fold_auroc_mean": 0.737863475177305,
+          "fold_auroc_std": 0.007094229560427938,
+          "pr_auc": 0.7809398417452483,
+          "n_features": 3
+        },
+        {
+          "model": "aa_composition_plus_length_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.7133050847457627,
+          "fold_auroc_mean": 0.7138672940534644,
+          "fold_auroc_std": 0.018534993768668066,
+          "pr_auc": 0.7683229970118263,
+          "n_features": 21
+        },
+        {
+          "model": "all_features_logistic_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.7274185136897,
+          "fold_auroc_mean": 0.7264279869067103,
+          "fold_auroc_std": 0.043680829723268484,
+          "pr_auc": 0.7767051951931854,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_random_forest",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.7458539765319427,
+          "fold_auroc_mean": 0.7512138570649209,
+          "fold_auroc_std": 0.032445528303063596,
+          "pr_auc": 0.7870490214993315,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_hist_gbdt",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.7366688396349415,
+          "fold_auroc_mean": 0.739584697217676,
+          "fold_auroc_std": 0.01805013661466347,
+          "pr_auc": 0.7772554460259973,
+          "n_features": 133
+        }
+      ],
+      "top_features": [
+        {
+          "feature": "length",
+          "auroc": 0.7254237288135593,
+          "abs_auroc": 0.7254237288135593,
+          "direction": "+",
+          "mean_pos": 19.58153846153846,
+          "mean_neg": 13.23728813559322,
+          "mannwhitney_p": 5.769562603382169e-20,
+          "spearman_rho_continuous": 0.46808787883578745,
+          "fdr_q": 7.731213888532105e-18
+        },
+        {
+          "feature": "molecular_weight",
+          "auroc": 0.7025814863102998,
+          "abs_auroc": 0.7025814863102998,
+          "direction": "+",
+          "mean_pos": 2192.024907692308,
+          "mean_neg": 1519.4818644067798,
+          "mannwhitney_p": 2.4444980781420783e-16,
+          "spearman_rho_continuous": 0.4215138740648096,
+          "fdr_q": 1.6378137123551925e-14
+        },
+        {
+          "feature": "unique_aa_count",
+          "auroc": 0.6752020860495438,
+          "abs_auroc": 0.6752020860495438,
+          "direction": "+",
+          "mean_pos": 9.941538461538462,
+          "mean_neg": 7.610169491525424,
+          "mannwhitney_p": 1.1584839481599684e-12,
+          "spearman_rho_continuous": 0.3518319544151417,
+          "fdr_q": 5.174561635114526e-11
+        },
+        {
+          "feature": "shannon_entropy",
+          "auroc": 0.6578226857887876,
+          "abs_auroc": 0.6578226857887876,
+          "direction": "+",
+          "mean_pos": 2.929544907131914,
+          "mean_neg": 2.564748440415065,
+          "mannwhitney_p": 1.6945226280835018e-10,
+          "spearman_rho_continuous": 0.31735663182772417,
+          "fdr_q": 5.6766508040797306e-09
+        },
+        {
+          "feature": "hplc_retention_guo_sum",
+          "auroc": 0.6503650586701435,
+          "abs_auroc": 0.6503650586701435,
+          "direction": "+",
+          "mean_pos": 43.44307692307692,
+          "mean_neg": 30.340254237288132,
+          "mannwhitney_p": 1.165883016366878e-09,
+          "spearman_rho_continuous": 0.33731436439394025,
+          "fdr_q": 3.124566483863233e-08
+        },
+        {
+          "feature": "max_uncharged_run",
+          "auroc": 0.6348761408083441,
+          "abs_auroc": 0.6348761408083441,
+          "direction": "+",
+          "mean_pos": 8.68923076923077,
+          "mean_neg": 6.648305084745763,
+          "mannwhitney_p": 4.235372331437108e-08,
+          "spearman_rho_continuous": 0.3167070721973012,
+          "fdr_q": 9.458998206876208e-07
+        },
+        {
+          "feature": "kd_min_7mer",
+          "auroc": 0.3729530638852673,
+          "abs_auroc": 0.6270469361147327,
+          "direction": "-",
+          "mean_pos": -1.6114534798534799,
+          "mean_neg": -0.9818462469733656,
+          "mannwhitney_p": 2.728167567288443e-07,
+          "spearman_rho_continuous": -0.20056152033003263,
+          "fdr_q": 5.222492200237876e-06
+        },
+        {
+          "feature": "deamidation_hazard_sum",
+          "auroc": 0.6176140808344198,
+          "abs_auroc": 0.6176140808344198,
+          "direction": "+",
+          "mean_pos": 0.04531839316416796,
+          "mean_neg": 0.014464604435350002,
+          "mannwhitney_p": 4.7676524921174937e-07,
+          "spearman_rho_continuous": 0.23345109746740858,
+          "fdr_q": 7.985817924296801e-06
+        },
+        {
+          "feature": "pseudoproline_site_count",
+          "auroc": 0.6124054758800521,
+          "abs_auroc": 0.6124054758800521,
+          "direction": "+",
+          "mean_pos": 1.6861538461538461,
+          "mean_neg": 1.0889830508474576,
+          "mannwhitney_p": 2.3585755382611315e-06,
+          "spearman_rho_continuous": 0.23811939715615188,
+          "fdr_q": 2.910047768074701e-05
+        },
+        {
+          "feature": "hopp_woods_max_6mer",
+          "auroc": 0.604980443285528,
+          "abs_auroc": 0.604980443285528,
+          "direction": "+",
+          "mean_pos": 0.923876923076923,
+          "mean_neg": 0.5199858757062147,
+          "mannwhitney_p": 2.150109378720326e-05,
+          "spearman_rho_continuous": 0.15570030266446455,
+          "fdr_q": 0.00020579618339180265
+        },
+        {
+          "feature": "oxidation_prone_count",
+          "auroc": 0.5998826597131681,
+          "abs_auroc": 0.5998826597131681,
+          "direction": "+",
+          "mean_pos": 2.2553846153846155,
+          "mean_neg": 1.5847457627118644,
+          "mannwhitney_p": 3.5852801916254614e-05,
+          "spearman_rho_continuous": 0.2515921473751599,
+          "fdr_q": 0.00032028503045187454
+        },
+        {
+          "feature": "aa_frac_I",
+          "auroc": 0.5967796610169492,
+          "abs_auroc": 0.5967796610169492,
+          "direction": "+",
+          "mean_pos": 0.045436946930702764,
+          "mean_neg": 0.03469073224597264,
+          "mannwhitney_p": 1.27565198958816e-05,
+          "spearman_rho_continuous": 0.19256722210323426,
+          "fdr_q": 0.00013149028200370265
+        },
+        {
+          "feature": "aa_frac_N",
+          "auroc": 0.5962972620599738,
+          "abs_auroc": 0.5962972620599738,
+          "direction": "+",
+          "mean_pos": 0.030645824705124943,
+          "mean_neg": 0.016488832089877257,
+          "mannwhitney_p": 2.3598841879526495e-06,
+          "spearman_rho_continuous": 0.21683598128601633,
+          "fdr_q": 2.910047768074701e-05
+        },
+        {
+          "feature": "min_asn_deamidation_t50_days",
+          "auroc": 0.40428292046936115,
+          "abs_auroc": 0.5957170795306388,
+          "direction": "-",
+          "mean_pos": 755.7315384615384,
+          "mean_neg": 825.0331779661018,
+          "mannwhitney_p": 2.388845182747889e-06,
+          "spearman_rho_continuous": -0.22825483939026817,
+          "fdr_q": 2.910047768074701e-05
+        },
+        {
+          "feature": "max_alternating_hp_run",
+          "auroc": 0.5940286831812255,
+          "abs_auroc": 0.5940286831812255,
+          "direction": "+",
+          "mean_pos": 3.747692307692308,
+          "mean_neg": 3.233050847457627,
+          "mannwhitney_p": 9.771123394793367e-05,
+          "spearman_rho_continuous": 0.20011718000464884,
+          "fdr_q": 0.0008183315843139445
+        },
+        {
+          "feature": "kd_max_5mer",
+          "auroc": 0.5934485006518905,
+          "abs_auroc": 0.5934485006518905,
+          "direction": "+",
+          "mean_pos": 1.4337846153846154,
+          "mean_neg": 1.0623728813559323,
+          "mannwhitney_p": 0.00015580196089263942,
+          "spearman_rho_continuous": 0.2225000913415315,
+          "fdr_q": 0.0012280860446831578
+        },
+        {
+          "feature": "hydrophobic_moment_alpha",
+          "auroc": 0.40884615384615386,
+          "abs_auroc": 0.5911538461538461,
+          "direction": "-",
+          "mean_pos": 0.19439115839301185,
+          "mean_neg": 0.2424591894678394,
+          "mannwhitney_p": 0.000225472353024579,
+          "spearman_rho_continuous": -0.2265173529431705,
+          "fdr_q": 0.0016785164058496437
+        },
+        {
+          "feature": "kd_max_7mer",
+          "auroc": 0.5906844850065188,
+          "abs_auroc": 0.5906844850065188,
+          "direction": "+",
+          "mean_pos": 0.9014256410256412,
+          "mean_neg": 0.5723910411622275,
+          "mannwhitney_p": 0.00024280847728790032,
+          "spearman_rho_continuous": 0.21083588437494852,
+          "fdr_q": 0.0017124387345567706
+        },
+        {
+          "feature": "beta_branched_fraction",
+          "auroc": 0.5872946544980443,
+          "abs_auroc": 0.5872946544980443,
+          "direction": "+",
+          "mean_pos": 0.12953267601934557,
+          "mean_neg": 0.10371921840606538,
+          "mannwhitney_p": 0.00032917523640735,
+          "spearman_rho_continuous": 0.1854900772401816,
+          "fdr_q": 0.002205474083929245
+        },
+        {
+          "feature": "polar_uncharged_fraction",
+          "auroc": 0.5820599739243806,
+          "abs_auroc": 0.5820599739243806,
+          "direction": "+",
+          "mean_pos": 0.191726256618809,
+          "mean_neg": 0.1523745855145448,
+          "mannwhitney_p": 0.0008692247611579756,
+          "spearman_rho_continuous": 0.17017083410768338,
+          "fdr_q": 0.005064179043268205
+        },
+        {
+          "feature": "max_beta_branched_run",
+          "auroc": 0.5807692307692308,
+          "abs_auroc": 0.5807692307692308,
+          "direction": "+",
+          "mean_pos": 1.2215384615384615,
+          "mean_neg": 0.961864406779661,
+          "mannwhitney_p": 0.0005226898834149847,
+          "spearman_rho_continuous": 0.185938548855044,
+          "fdr_q": 0.003335259256076569
+        },
+        {
+          "feature": "extinction_coeff_oxidized",
+          "auroc": 0.5779791395045633,
+          "abs_auroc": 0.5779791395045633,
+          "direction": "+",
+          "mean_pos": 3167.923076923077,
+          "mean_neg": 2597.2669491525426,
+          "mannwhitney_p": 0.0010097642180345214,
+          "spearman_rho_continuous": 0.18750357200327733,
+          "fdr_q": 0.0056378502173594115
+        },
+        {
+          "feature": "cf_beta_max_7mer",
+          "auroc": 0.5779139504563233,
+          "abs_auroc": 0.5779139504563233,
+          "direction": "+",
+          "mean_pos": 1.137315164835165,
+          "mean_neg": 1.1021202582728005,
+          "mannwhitney_p": 0.0016166238558655683,
+          "spearman_rho_continuous": 0.17229327960022647,
+          "fdr_q": 0.007736699881642363
+        },
+        {
+          "feature": "aa_frac_T",
+          "auroc": 0.5757757496740548,
+          "abs_auroc": 0.5757757496740548,
+          "direction": "+",
+          "mean_pos": 0.0409926513616803,
+          "mean_neg": 0.030602967316579386,
+          "mannwhitney_p": 0.0006403108076831065,
+          "spearman_rho_continuous": 0.18681943845151464,
+          "fdr_q": 0.0039000749195243762
+        },
+        {
+          "feature": "extinction_coeff_reduced",
+          "auroc": 0.5754172099087353,
+          "abs_auroc": 0.5754172099087353,
+          "direction": "+",
+          "mean_pos": 3143.6923076923076,
+          "mean_neg": 2579.7881355932204,
+          "mannwhitney_p": 0.0011262848373374888,
+          "spearman_rho_continuous": 0.18041902390212075,
+          "fdr_q": 0.005804698777047057
+        },
+        {
+          "feature": "arginine_count",
+          "auroc": 0.5754106910039114,
+          "abs_auroc": 0.5754106910039114,
+          "direction": "+",
+          "mean_pos": 1.44,
+          "mean_neg": 1.2542372881355932,
+          "mannwhitney_p": 0.0012682006459064487,
+          "spearman_rho_continuous": 0.13930971341714024,
+          "fdr_q": 0.006294032835239412
+        },
+        {
+          "feature": "janin_max_6mer",
+          "auroc": 0.5750391134289439,
+          "abs_auroc": 0.5750391134289439,
+          "direction": "+",
+          "mean_pos": 0.1910974358974359,
+          "mean_neg": 0.13120056497175142,
+          "mannwhitney_p": 0.0023890926260050176,
+          "spearman_rho_continuous": 0.1840924342295926,
+          "fdr_q": 0.011039255582230081
+        },
+        {
+          "feature": "charge_patterning_asymmetry",
+          "auroc": 0.5715189048239896,
+          "abs_auroc": 0.5715189048239896,
+          "direction": "+",
+          "mean_pos": 0.030206041891249702,
+          "mean_neg": 0.023277862261474838,
+          "mannwhitney_p": 0.0037207162013525807,
+          "spearman_rho_continuous": 0.11246502707353309,
+          "fdr_q": 0.01558049909316393
+        },
+        {
+          "feature": "trp_arg_cooccurrence",
+          "auroc": 0.5653455019556713,
+          "abs_auroc": 0.5653455019556713,
+          "direction": "+",
+          "mean_pos": 0.18153846153846154,
+          "mean_neg": 0.05084745762711865,
+          "mannwhitney_p": 4.397983881207025e-06,
+          "spearman_rho_continuous": 0.20187784374493073,
+          "fdr_q": 4.911082000681178e-05
+        },
+        {
+          "feature": "min_gln_deamidation_t50_days",
+          "auroc": 0.43506518904823993,
+          "abs_auroc": 0.56493481095176,
+          "direction": "-",
+          "mean_pos": 13189.476923076923,
+          "mean_neg": 15058.516949152543,
+          "mannwhitney_p": 0.0031978642366385806,
+          "spearman_rho_continuous": -0.10974351292962375,
+          "fdr_q": 0.013823026055147413
+        }
+      ]
+    },
+    "afps_on_resin_aggregation_slp_15_30aa": {
+      "description": "Length-controlled AFPS on-resin aggregation (15-30 aa SLP regime only)",
+      "n_samples": 230,
+      "positive_rate": 0.7043478260869566,
+      "models": [
+        {
+          "model": "legacy_vaxrank_2016_rules",
+          "cv": "zero_shot",
+          "auroc": 0.4143064633260712,
+          "pr_auc": 0.6635303564230463,
+          "n_features": 10
+        },
+        {
+          "model": "pepsysco_style_length_janin_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.6024872912127814,
+          "fold_auroc_mean": 0.6137310606060605,
+          "fold_auroc_std": 0.06388735166432108,
+          "pr_auc": 0.7750276105846008,
+          "n_features": 3
+        },
+        {
+          "model": "aa_composition_plus_length_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.5981299927378358,
+          "fold_auroc_mean": 0.598942723942724,
+          "fold_auroc_std": 0.04486804187272227,
+          "pr_auc": 0.800666603057128,
+          "n_features": 21
+        },
+        {
+          "model": "all_features_logistic_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.5837872185911402,
+          "fold_auroc_mean": 0.5800543206793207,
+          "fold_auroc_std": 0.0503437716221363,
+          "pr_auc": 0.7748285486036914,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_random_forest",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.6299019607843137,
+          "fold_auroc_mean": 0.645136113886114,
+          "fold_auroc_std": 0.09749167500633708,
+          "pr_auc": 0.8003676964173122,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_hist_gbdt",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.6026688453159041,
+          "fold_auroc_mean": 0.6150901182151183,
+          "fold_auroc_std": 0.05225962936795987,
+          "pr_auc": 0.762950640873715,
+          "n_features": 133
+        }
+      ],
+      "top_features": [
+        {
+          "feature": "abs_net_charge_per_residue",
+          "auroc": 0.3592047930283224,
+          "abs_auroc": 0.6407952069716776,
+          "direction": "-",
+          "mean_pos": 0.11288276873603331,
+          "mean_neg": 0.166968664199446,
+          "mannwhitney_p": 0.0007589090765467413,
+          "spearman_rho_continuous": -0.2960860311422837,
+          "fdr_q": 0.10169381625726333
+        },
+        {
+          "feature": "abs_net_charge_ph7",
+          "auroc": 0.37590777051561364,
+          "abs_auroc": 0.6240922294843864,
+          "direction": "-",
+          "mean_pos": 2.401167698715539,
+          "mean_neg": 3.432032090054282,
+          "mannwhitney_p": 0.0029989126740426375,
+          "spearman_rho_continuous": -0.26419606101219106,
+          "fdr_q": 0.14019772003576125
+        },
+        {
+          "feature": "distance_from_neutral_pi",
+          "auroc": 0.37649782135076254,
+          "abs_auroc": 0.6235021786492374,
+          "direction": "-",
+          "mean_pos": 2.815667320916682,
+          "mean_neg": 3.5347908104167267,
+          "mannwhitney_p": 0.0031387549261737593,
+          "spearman_rho_continuous": -0.26311510431080737,
+          "fdr_q": 0.14019772003576125
+        },
+        {
+          "feature": "positive_fraction",
+          "auroc": 0.3856209150326797,
+          "abs_auroc": 0.6143790849673203,
+          "direction": "-",
+          "mean_pos": 0.16060281522691935,
+          "mean_neg": 0.21505362730434174,
+          "mannwhitney_p": 0.006154395805270735,
+          "spearman_rho_continuous": -0.2583035551345911,
+          "fdr_q": 0.1479289882980846
+        },
+        {
+          "feature": "net_charge_per_residue",
+          "auroc": 0.38680101670297745,
+          "abs_auroc": 0.6131989832970226,
+          "direction": "-",
+          "mean_pos": 0.0543462869431535,
+          "mean_neg": 0.1215909137033111,
+          "mannwhitney_p": 0.006786608316674085,
+          "spearman_rho_continuous": -0.23122160846814313,
+          "fdr_q": 0.1479289882980846
+        },
+        {
+          "feature": "eisenberg_hydrophobicity_mean",
+          "auroc": 0.6123366013071896,
+          "abs_auroc": 0.6123366013071896,
+          "direction": "+",
+          "mean_pos": -0.0014335974711892773,
+          "mean_neg": -0.12282648612608862,
+          "mannwhitney_p": 0.007226170908350813,
+          "spearman_rho_continuous": 0.2625509453568154,
+          "fdr_q": 0.1479289882980846
+        },
+        {
+          "feature": "net_charge_ph7",
+          "auroc": 0.39587872185911405,
+          "abs_auroc": 0.604121278140886,
+          "direction": "-",
+          "mean_pos": 1.1395359019663136,
+          "mean_neg": 2.5415408140078797,
+          "mannwhitney_p": 0.012772881696744492,
+          "spearman_rho_continuous": -0.21212054155045737,
+          "fdr_q": 0.1479289882980846
+        },
+        {
+          "feature": "net_charge_ph74",
+          "auroc": 0.3959694989106754,
+          "abs_auroc": 0.6040305010893245,
+          "direction": "-",
+          "mean_pos": 1.070219972694833,
+          "mean_neg": 2.463206354879665,
+          "mannwhitney_p": 0.012851169164773111,
+          "spearman_rho_continuous": -0.21225760272393765,
+          "fdr_q": 0.1479289882980846
+        },
+        {
+          "feature": "length",
+          "auroc": 0.6026688453159041,
+          "abs_auroc": 0.6026688453159041,
+          "direction": "+",
+          "mean_pos": 21.444444444444443,
+          "mean_neg": 20.441176470588236,
+          "mannwhitney_p": 0.01135744407572027,
+          "spearman_rho_continuous": 0.23758542157104864,
+          "fdr_q": 0.1479289882980846
+        },
+        {
+          "feature": "net_charge_ph55",
+          "auroc": 0.39751270878721856,
+          "abs_auroc": 0.6024872912127814,
+          "direction": "-",
+          "mean_pos": 1.569892200428933,
+          "mean_neg": 2.979104966615107,
+          "mannwhitney_p": 0.014245635836628528,
+          "spearman_rho_continuous": -0.20433842531819446,
+          "fdr_q": 0.1479289882980846
+        },
+        {
+          "feature": "janin_mean",
+          "auroc": 0.6002178649237473,
+          "abs_auroc": 0.6002178649237473,
+          "direction": "+",
+          "mean_pos": -0.12411369209623833,
+          "mean_neg": -0.20297788186632937,
+          "mannwhitney_p": 0.016559215107994546,
+          "spearman_rho_continuous": 0.2512302310693012,
+          "fdr_q": 0.1479289882980846
+        },
+        {
+          "feature": "aa_frac_R",
+          "auroc": 0.39987291212781406,
+          "abs_auroc": 0.6001270878721859,
+          "direction": "-",
+          "mean_pos": 0.07420249573635908,
+          "mean_neg": 0.10899360063022055,
+          "mannwhitney_p": 0.015701532107728795,
+          "spearman_rho_continuous": -0.21806959943477464,
+          "fdr_q": 0.1479289882980846
+        },
+        {
+          "feature": "max_arginine_run",
+          "auroc": 0.3999183006535948,
+          "abs_auroc": 0.6000816993464052,
+          "direction": "-",
+          "mean_pos": 1.037037037037037,
+          "mean_neg": 1.4264705882352942,
+          "mannwhitney_p": 0.008673909916918753,
+          "spearman_rho_continuous": -0.22292311480231036,
+          "fdr_q": 0.1479289882980846
+        },
+        {
+          "feature": "hplc_retention_guo_sum",
+          "auroc": 0.5992193173565723,
+          "abs_auroc": 0.5992193173565723,
+          "direction": "+",
+          "mean_pos": 50.37407407407407,
+          "mean_neg": 45.074999999999996,
+          "mannwhitney_p": 0.017669759334353687,
+          "spearman_rho_continuous": 0.19733332283154215,
+          "fdr_q": 0.14798423442521214
+        },
+        {
+          "feature": "isoelectric_point",
+          "auroc": 0.4042755991285403,
+          "abs_auroc": 0.5957244008714597,
+          "direction": "-",
+          "mean_pos": 8.029020073973102,
+          "mean_neg": 9.077504489351721,
+          "mannwhitney_p": 0.02206749994612221,
+          "spearman_rho_continuous": -0.1928449997264354,
+          "fdr_q": 0.1682304813397047
+        },
+        {
+          "feature": "janin_cterm_15mer",
+          "auroc": 0.5940450254175744,
+          "abs_auroc": 0.5940450254175744,
+          "direction": "+",
+          "mean_pos": -0.12296296296296295,
+          "mean_neg": -0.2158823529411765,
+          "mannwhitney_p": 0.0245296717194581,
+          "spearman_rho_continuous": 0.24659384635168569,
+          "fdr_q": 0.1682304813397047
+        },
+        {
+          "feature": "net_charge_ph85",
+          "auroc": 0.40631808278867104,
+          "abs_auroc": 0.593681917211329,
+          "direction": "-",
+          "mean_pos": 0.6643335363870295,
+          "mean_neg": 1.9889857818556498,
+          "mannwhitney_p": 0.02507321533097614,
+          "spearman_rho_continuous": -0.18899399169157075,
+          "fdr_q": 0.1682304813397047
+        },
+        {
+          "feature": "charged_fraction_fcr",
+          "auroc": 0.40640885984023234,
+          "abs_auroc": 0.5935911401597677,
+          "direction": "-",
+          "mean_pos": 0.2246826181404606,
+          "mean_neg": 0.26298482582374805,
+          "mannwhitney_p": 0.02510902706562757,
+          "spearman_rho_continuous": -0.26436281068780626,
+          "fdr_q": 0.1682304813397047
+        },
+        {
+          "feature": "bulky_fraction",
+          "auroc": 0.4074527959331881,
+          "abs_auroc": 0.5925472040668118,
+          "direction": "-",
+          "mean_pos": 0.24614499928605657,
+          "mean_neg": 0.2979355405566593,
+          "mannwhitney_p": 0.0268024602275337,
+          "spearman_rho_continuous": -0.20703154808240087,
+          "fdr_q": 0.17102522240426266
+        },
+        {
+          "feature": "hopp_woods_mean",
+          "auroc": 0.40931372549019607,
+          "abs_auroc": 0.5906862745098039,
+          "direction": "-",
+          "mean_pos": 0.003168026327705011,
+          "mean_neg": 0.13264026810476476,
+          "mannwhitney_p": 0.030133356892125623,
+          "spearman_rho_continuous": -0.22802777732181712,
+          "fdr_q": 0.1835395374338561
+        },
+        {
+          "feature": "boman_index",
+          "auroc": 0.41153776325344954,
+          "abs_auroc": 0.5884622367465504,
+          "direction": "-",
+          "mean_pos": 1.546148344019266,
+          "mean_neg": 2.047658664265372,
+          "mannwhitney_p": 0.034420414946141085,
+          "spearman_rho_continuous": -0.20376400480090637,
+          "fdr_q": 0.18368713061661954
+        },
+        {
+          "feature": "janin_sum",
+          "auroc": 0.586964415395788,
+          "abs_auroc": 0.586964415395788,
+          "direction": "+",
+          "mean_pos": -2.727777777777778,
+          "mean_neg": -4.204411764705882,
+          "mannwhitney_p": 0.03758612309818017,
+          "spearman_rho_continuous": 0.2210245499874716,
+          "fdr_q": 0.18368713061661954
+        },
+        {
+          "feature": "aa_frac_Q",
+          "auroc": 0.41407952069716775,
+          "abs_auroc": 0.5859204793028323,
+          "direction": "-",
+          "mean_pos": 0.03819610093718138,
+          "mean_neg": 0.04731729949550726,
+          "mannwhitney_p": 0.03182456992915636,
+          "spearman_rho_continuous": -0.20587327936047856,
+          "fdr_q": 0.18368713061661954
+        },
+        {
+          "feature": "legacy_vaxrank_2016_score",
+          "auroc": 0.4143064633260712,
+          "abs_auroc": 0.5856935366739289,
+          "direction": "-",
+          "mean_pos": 1.7462522045855378,
+          "mean_neg": 2.3305672268907562,
+          "mannwhitney_p": 0.039553302742884884,
+          "spearman_rho_continuous": -0.17762725598138066,
+          "fdr_q": 0.18368713061661954
+        },
+        {
+          "feature": "arginine_count",
+          "auroc": 0.41498729121278144,
+          "abs_auroc": 0.5850127087872186,
+          "direction": "-",
+          "mean_pos": 1.5679012345679013,
+          "mean_neg": 2.264705882352941,
+          "mannwhitney_p": 0.03679120919373869,
+          "spearman_rho_continuous": -0.17868061331416277,
+          "fdr_q": 0.18368713061661954
+        },
+        {
+          "feature": "mean_residue_volume",
+          "auroc": 0.4160766158315178,
+          "abs_auroc": 0.5839233841684822,
+          "direction": "-",
+          "mean_pos": 133.45058009402618,
+          "mean_neg": 137.45426842479105,
+          "mannwhitney_p": 0.04479938823311051,
+          "spearman_rho_continuous": -0.1971962538487089,
+          "fdr_q": 0.18368713061661954
+        },
+        {
+          "feature": "max_uncharged_run",
+          "auroc": 0.5834694989106753,
+          "abs_auroc": 0.5834694989106753,
+          "direction": "+",
+          "mean_pos": 9.592592592592593,
+          "mean_neg": 8.397058823529411,
+          "mannwhitney_p": 0.044846264549498714,
+          "spearman_rho_continuous": 0.21218674075165336,
+          "fdr_q": 0.18368713061661954
+        },
+        {
+          "feature": "hopp_woods_max_6mer",
+          "auroc": 0.4165758896151052,
+          "abs_auroc": 0.5834241103848947,
+          "direction": "-",
+          "mean_pos": 1.1953703703703702,
+          "mean_neg": 1.383578431372549,
+          "mannwhitney_p": 0.0459564429250746,
+          "spearman_rho_continuous": -0.249733030107333,
+          "fdr_q": 0.18368713061661954
+        },
+        {
+          "feature": "min_gln_deamidation_t50_days",
+          "auroc": 0.5793845315904139,
+          "abs_auroc": 0.5793845315904139,
+          "direction": "+",
+          "mean_pos": 12285.493827160493,
+          "mean_neg": 10447.941176470587,
+          "mannwhitney_p": 0.046607182395261675,
+          "spearman_rho_continuous": 0.20397623221225036,
+          "fdr_q": 0.18368713061661954
+        },
+        {
+          "feature": "tryptophan_count",
+          "auroc": 0.5790668119099491,
+          "abs_auroc": 0.5790668119099491,
+          "direction": "+",
+          "mean_pos": 0.4074074074074074,
+          "mean_neg": 0.14705882352941177,
+          "mannwhitney_p": 0.00961605024162865,
+          "spearman_rho_continuous": 0.21494986085463652,
+          "fdr_q": 0.1479289882980846
+        }
+      ]
+    },
+    "truex_2020_batch_failure": {
+      "description": "Truex 2020 29 hard clinical neoantigen ~30-mer IMPs: commercial batch vendor synthesis failure",
+      "n_samples": 29,
+      "positive_rate": 0.41379310344827586,
+      "models": [
+        {
+          "model": "legacy_vaxrank_2016_rules",
+          "cv": "zero_shot",
+          "auroc": 0.6495098039215685,
+          "pr_auc": 0.6691409165547098,
+          "n_features": 10
+        },
+        {
+          "model": "pepsysco_style_length_janin_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.5980392156862746,
+          "fold_auroc_mean": 0.575,
+          "fold_auroc_std": 0.22075907207006143,
+          "pr_auc": 0.6052569689782333,
+          "n_features": 3
+        },
+        {
+          "model": "aa_composition_plus_length_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.46568627450980393,
+          "fold_auroc_mean": 0.5055555555555555,
+          "fold_auroc_std": 0.17226701926348506,
+          "pr_auc": 0.4822750267925706,
+          "n_features": 21
+        },
+        {
+          "model": "all_features_logistic_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.5931372549019608,
+          "fold_auroc_mean": 0.5555555555555556,
+          "fold_auroc_std": 0.18257418583505539,
+          "pr_auc": 0.6001963874332296,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_random_forest",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.44607843137254904,
+          "fold_auroc_mean": 0.4527777777777778,
+          "fold_auroc_std": 0.08407081083567533,
+          "pr_auc": 0.41678031954061706,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_hist_gbdt",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.5,
+          "fold_auroc_mean": 0.6111111111111112,
+          "fold_auroc_std": 0.12668615834434868,
+          "pr_auc": 0.5186509508629746,
+          "n_features": 133
+        }
+      ],
+      "top_features": [
+        {
+          "feature": "aa_frac_H",
+          "auroc": 0.25490196078431376,
+          "abs_auroc": 0.7450980392156863,
+          "direction": "-",
+          "mean_pos": 0.022627836722664312,
+          "mean_neg": 0.05155556424186815,
+          "mannwhitney_p": 0.024932146848570428,
+          "spearman_rho_continuous": -0.17337739233454907,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "hplc_retention_guo_sum",
+          "auroc": 0.7450980392156863,
+          "abs_auroc": 0.7450980392156863,
+          "direction": "+",
+          "mean_pos": 72.21666666666665,
+          "mean_neg": 61.83529411764706,
+          "mannwhitney_p": 0.028386956187788474,
+          "spearman_rho_continuous": 0.16300795701783483,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "kd_max_7mer",
+          "auroc": 0.7205882352941176,
+          "abs_auroc": 0.7205882352941176,
+          "direction": "+",
+          "mean_pos": 1.8857142857142855,
+          "mean_neg": 1.3184873949579832,
+          "mannwhitney_p": 0.04842093439857643,
+          "spearman_rho_continuous": 0.11399002729570656,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "aggrescan_a3v_max_7mer",
+          "auroc": 0.7205882352941176,
+          "abs_auroc": 0.7205882352941176,
+          "direction": "+",
+          "mean_pos": 0.7279285714285715,
+          "mean_neg": 0.5573529411764707,
+          "mannwhitney_p": 0.04842093439857643,
+          "spearman_rho_continuous": 0.024888652247970863,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "aa_frac_K",
+          "auroc": 0.2892156862745098,
+          "abs_auroc": 0.7107843137254902,
+          "direction": "-",
+          "mean_pos": 0.040973167262522585,
+          "mean_neg": 0.07247921575375493,
+          "mannwhitney_p": 0.055866596177892726,
+          "spearman_rho_continuous": -0.3145748882261418,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "hplc_retention_guo_mean",
+          "auroc": 0.7107843137254902,
+          "abs_auroc": 0.7107843137254902,
+          "direction": "+",
+          "mean_pos": 2.934519463024898,
+          "mean_neg": 2.5085617178303043,
+          "mannwhitney_p": 0.059845298956641174,
+          "spearman_rho_continuous": 0.06286739805718325,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "histidine_count",
+          "auroc": 0.2941176470588236,
+          "abs_auroc": 0.7058823529411764,
+          "direction": "-",
+          "mean_pos": 0.5833333333333334,
+          "mean_neg": 1.2941176470588236,
+          "mannwhitney_p": 0.0516069043500255,
+          "spearman_rho_continuous": -0.14988819119719504,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "internal_histidine_count",
+          "auroc": 0.2941176470588236,
+          "abs_auroc": 0.7058823529411764,
+          "direction": "-",
+          "mean_pos": 0.5833333333333334,
+          "mean_neg": 1.2941176470588236,
+          "mannwhitney_p": 0.0516069043500255,
+          "spearman_rho_continuous": -0.14988819119719504,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "aggrescan_a3v_max_5mer",
+          "auroc": 0.7009803921568627,
+          "abs_auroc": 0.7009803921568627,
+          "direction": "+",
+          "mean_pos": 0.9278166666666667,
+          "mean_neg": 0.7584823529411764,
+          "mannwhitney_p": 0.07277259990702445,
+          "spearman_rho_continuous": 0.035426958862736176,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "polar_uncharged_fraction",
+          "auroc": 0.3014705882352941,
+          "abs_auroc": 0.6985294117647058,
+          "direction": "-",
+          "mean_pos": 0.14966566396289036,
+          "mean_neg": 0.20642334259143502,
+          "mannwhitney_p": 0.07630495920599589,
+          "spearman_rho_continuous": -0.16847497834170386,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "hydrophobic_fraction",
+          "auroc": 0.6911764705882353,
+          "abs_auroc": 0.6911764705882353,
+          "direction": "+",
+          "mean_pos": 0.46876890080600725,
+          "mean_neg": 0.4145785377798783,
+          "mannwhitney_p": 0.08760334809666077,
+          "spearman_rho_continuous": 0.011577515238081586,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "net_charge_ph55",
+          "auroc": 0.3137254901960784,
+          "abs_auroc": 0.6862745098039216,
+          "direction": "-",
+          "mean_pos": 0.07892912494909,
+          "mean_neg": 1.1095142846801336,
+          "mannwhitney_p": 0.09680829788098652,
+          "spearman_rho_continuous": -0.1463592784809523,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "kd_max_5mer",
+          "auroc": 0.6813725490196079,
+          "abs_auroc": 0.6813725490196079,
+          "direction": "+",
+          "mean_pos": 2.315,
+          "mean_neg": 1.7717647058823527,
+          "mannwhitney_p": 0.10573971030622988,
+          "spearman_rho_continuous": 0.04227937915503929,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "cf_beta_max_7mer",
+          "auroc": 0.6764705882352942,
+          "abs_auroc": 0.6764705882352942,
+          "direction": "+",
+          "mean_pos": 1.2169047619047617,
+          "mean_neg": 1.1727731092436975,
+          "mannwhitney_p": 0.1155990510442327,
+          "spearman_rho_continuous": 0.020520465673507373,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "kd_hydrophobicity_mean",
+          "auroc": 0.6764705882352942,
+          "abs_auroc": 0.6764705882352942,
+          "direction": "+",
+          "mean_pos": -0.09395014832327431,
+          "mean_neg": -0.363899743926069,
+          "mannwhitney_p": 0.11595833871024597,
+          "spearman_rho_continuous": -0.042739891169310346,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "isoelectric_point",
+          "auroc": 0.3284313725490196,
+          "abs_auroc": 0.6715686274509804,
+          "direction": "-",
+          "mean_pos": 6.2574101984500885,
+          "mean_neg": 7.610750524436726,
+          "mannwhitney_p": 0.12659059782943075,
+          "spearman_rho_continuous": -0.09318290225867082,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "aggrescan_a3v_cterm_15mer",
+          "auroc": 0.6715686274509804,
+          "abs_auroc": 0.6715686274509804,
+          "direction": "+",
+          "mean_pos": 0.18590555555555555,
+          "mean_neg": 0.024094117647058818,
+          "mannwhitney_p": 0.12659059782943075,
+          "spearman_rho_continuous": 0.36875580520497997,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "positive_fraction",
+          "auroc": 0.3308823529411765,
+          "abs_auroc": 0.6691176470588235,
+          "direction": "-",
+          "mean_pos": 0.13916279039967197,
+          "mean_neg": 0.17701302404891783,
+          "mannwhitney_p": 0.13170742681875133,
+          "spearman_rho_continuous": -0.1481570206622371,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "aa_frac_T",
+          "auroc": 0.33578431372549017,
+          "abs_auroc": 0.6642156862745099,
+          "direction": "-",
+          "mean_pos": 0.02960711951716449,
+          "mean_neg": 0.05741393470470108,
+          "mannwhitney_p": 0.1350735786113612,
+          "spearman_rho_continuous": -0.5322560185991121,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "glycine_fraction",
+          "auroc": 0.6617647058823529,
+          "abs_auroc": 0.6617647058823529,
+          "direction": "+",
+          "mean_pos": 0.06270577852099592,
+          "mean_neg": 0.03696096144989345,
+          "mannwhitney_p": 0.14103766567652332,
+          "spearman_rho_continuous": 0.2796959690216192,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "aa_frac_G",
+          "auroc": 0.6617647058823529,
+          "abs_auroc": 0.6617647058823529,
+          "direction": "+",
+          "mean_pos": 0.06270577852099592,
+          "mean_neg": 0.03696096144989345,
+          "mannwhitney_p": 0.14103766567652332,
+          "spearman_rho_continuous": 0.2796959690216192,
+          "fdr_q": 0.7564747522649887
+        },
+        {
+          "feature": "kd_cterm_10mer",
+          "auroc": 0.6568627450980392,
+          "abs_auroc": 0.6568627450980392,
+          "direction": "+",
+          "mean_pos": 0.3924999999999999,
+          "mean_neg": -0.19529411764705887,
+          "mannwhitney_p": 0.1630630546970976,
+          "spearman_rho_continuous": 0.20872970105942262,
+          "fdr_q": 0.8017266855940631
+        },
+        {
+          "feature": "aggrescan_a3v_mean",
+          "auroc": 0.6519607843137254,
+          "abs_auroc": 0.6519607843137254,
+          "direction": "+",
+          "mean_pos": 0.05780877011814605,
+          "mean_neg": -0.024523927883253676,
+          "mannwhitney_p": 0.17683555588278854,
+          "spearman_rho_continuous": -0.053176376222281475,
+          "fdr_q": 0.8112015860261083
+        },
+        {
+          "feature": "legacy_vaxrank_2016_score",
+          "auroc": 0.6495098039215685,
+          "abs_auroc": 0.6495098039215685,
+          "direction": "+",
+          "mean_pos": 1.5154761904761906,
+          "mean_neg": 0.6945378151260505,
+          "mannwhitney_p": 0.17914390231780164,
+          "spearman_rho_continuous": 0.037065063524275604,
+          "fdr_q": 0.8112015860261083
+        },
+        {
+          "feature": "kd_cterm_15mer",
+          "auroc": 0.6470588235294118,
+          "abs_auroc": 0.6470588235294118,
+          "direction": "+",
+          "mean_pos": 0.25333333333333335,
+          "mean_neg": -0.1952941176470588,
+          "mannwhitney_p": 0.19145669092191264,
+          "spearman_rho_continuous": 0.25494842057972333,
+          "fdr_q": 0.8112015860261083
+        },
+        {
+          "feature": "janin_cterm_15mer",
+          "auroc": 0.6397058823529412,
+          "abs_auroc": 0.6397058823529412,
+          "direction": "+",
+          "mean_pos": -0.04055555555555556,
+          "mean_neg": -0.15058823529411766,
+          "mannwhitney_p": 0.21497037862190915,
+          "spearman_rho_continuous": 0.25510408314317723,
+          "fdr_q": 0.8112015860261083
+        },
+        {
+          "feature": "grantham_polarity_mean",
+          "auroc": 0.36029411764705876,
+          "abs_auroc": 0.6397058823529412,
+          "direction": "-",
+          "mean_pos": 8.278338321224004,
+          "mean_neg": 8.504990991719538,
+          "mannwhitney_p": 0.21497037862190915,
+          "spearman_rho_continuous": -0.019881467755922234,
+          "fdr_q": 0.8112015860261083
+        },
+        {
+          "feature": "janin_max_6mer",
+          "auroc": 0.6348039215686274,
+          "abs_auroc": 0.6348039215686274,
+          "direction": "+",
+          "mean_pos": 0.2791666666666667,
+          "mean_neg": 0.21960784313725487,
+          "mannwhitney_p": 0.2317454664688312,
+          "spearman_rho_continuous": 0.09569135185405973,
+          "fdr_q": 0.8112015860261083
+        },
+        {
+          "feature": "aa_frac_R",
+          "auroc": 0.6323529411764706,
+          "abs_auroc": 0.6323529411764706,
+          "direction": "+",
+          "mean_pos": 0.07556178641448506,
+          "mean_neg": 0.052978244053294765,
+          "mannwhitney_p": 0.237591867995809,
+          "spearman_rho_continuous": 0.22420971122126884,
+          "fdr_q": 0.8112015860261083
+        },
+        {
+          "feature": "janin_mean",
+          "auroc": 0.6274509803921569,
+          "abs_auroc": 0.6274509803921569,
+          "direction": "+",
+          "mean_pos": -0.0999762650725919,
+          "mean_neg": -0.17410324969311652,
+          "mannwhitney_p": 0.25871344761925086,
+          "spearman_rho_continuous": 0.1618053767714101,
+          "fdr_q": 0.8112015860261083
+        }
+      ]
+    },
+    "truex_2020_batch_below_95pct": {
+      "description": "Truex 2020 29 clinical IMPs: failed or <95% commercial GMP HPLC purity",
+      "n_samples": 29,
+      "positive_rate": 0.6551724137931034,
+      "models": [
+        {
+          "model": "legacy_vaxrank_2016_rules",
+          "cv": "zero_shot",
+          "auroc": 0.4263157894736842,
+          "pr_auc": 0.6981100202392194,
+          "n_features": 10
+        },
+        {
+          "model": "pepsysco_style_length_janin_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.5789473684210527,
+          "fold_auroc_mean": 0.625,
+          "fold_auroc_std": 0.23717082451262844,
+          "pr_auc": 0.7211352472104257,
+          "n_features": 3
+        },
+        {
+          "model": "aa_composition_plus_length_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.5736842105263158,
+          "fold_auroc_mean": 0.5833333333333333,
+          "fold_auroc_std": 0.2674467755980202,
+          "pr_auc": 0.7350911669124964,
+          "n_features": 21
+        },
+        {
+          "model": "all_features_logistic_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.5736842105263158,
+          "fold_auroc_mean": 0.65,
+          "fold_auroc_std": 0.30000000000000004,
+          "pr_auc": 0.7415962717678963,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_random_forest",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.5736842105263158,
+          "fold_auroc_mean": 0.6083333333333333,
+          "fold_auroc_std": 0.2643125254525618,
+          "pr_auc": 0.7262467287719854,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_hist_gbdt",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.5973684210526315,
+          "fold_auroc_mean": 0.5875,
+          "fold_auroc_std": 0.4358898943540674,
+          "pr_auc": 0.7120918708646036,
+          "n_features": 133
+        }
+      ],
+      "top_features": [
+        {
+          "feature": "aa_frac_M",
+          "auroc": 0.7894736842105263,
+          "abs_auroc": 0.7894736842105263,
+          "direction": "+",
+          "mean_pos": 0.04104694616254626,
+          "mean_neg": 0.011142857142857144,
+          "mannwhitney_p": 0.00936384569927743,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.5524668962573683
+        },
+        {
+          "feature": "methionine_count",
+          "auroc": 0.781578947368421,
+          "abs_auroc": 0.781578947368421,
+          "direction": "+",
+          "mean_pos": 1.0526315789473684,
+          "mean_neg": 0.3,
+          "mannwhitney_p": 0.008999956672266,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.5524668962573683
+        },
+        {
+          "feature": "wimley_white_interface_mean",
+          "auroc": 0.29473684210526313,
+          "abs_auroc": 0.7052631578947368,
+          "direction": "-",
+          "mean_pos": 0.1614975676129547,
+          "mean_neg": 0.2837750357452532,
+          "mannwhitney_p": 0.07731180867379005,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "min_asn_deamidation_t50_days",
+          "auroc": 0.29999999999999993,
+          "abs_auroc": 0.7000000000000001,
+          "direction": "-",
+          "mean_pos": 382.5210526315789,
+          "mean_neg": 1686.27,
+          "mannwhitney_p": 0.07409221481479238,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "max_beta_branched_run",
+          "auroc": 0.3,
+          "abs_auroc": 0.7,
+          "direction": "-",
+          "mean_pos": 1.263157894736842,
+          "mean_neg": 1.9,
+          "mannwhitney_p": 0.05468826813256179,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "aa_frac_F",
+          "auroc": 0.6973684210526316,
+          "abs_auroc": 0.6973684210526316,
+          "direction": "+",
+          "mean_pos": 0.060520812468259806,
+          "mean_neg": 0.03931359381359382,
+          "mannwhitney_p": 0.08818665573192422,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "sterically_hindered_pair_count",
+          "auroc": 0.30526315789473685,
+          "abs_auroc": 0.6947368421052631,
+          "direction": "-",
+          "mean_pos": 0.7894736842105263,
+          "mean_neg": 1.6,
+          "mannwhitney_p": 0.07377959176694174,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "aromatic_fraction",
+          "auroc": 0.6868421052631579,
+          "abs_auroc": 0.6868421052631579,
+          "direction": "+",
+          "mean_pos": 0.10653037853542864,
+          "mean_neg": 0.08224164321990408,
+          "mannwhitney_p": 0.10681471695169185,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "aggrescan_a3v_max_7mer",
+          "auroc": 0.6868421052631578,
+          "abs_auroc": 0.6868421052631578,
+          "direction": "+",
+          "mean_pos": 0.6585864661654137,
+          "mean_neg": 0.5697,
+          "mannwhitney_p": 0.10772848095261144,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "deamidation_hazard_sum",
+          "auroc": 0.681578947368421,
+          "abs_auroc": 0.681578947368421,
+          "direction": "+",
+          "mean_pos": 0.011404514356198455,
+          "mean_neg": 0.005335859167668249,
+          "mannwhitney_p": 0.11761753948220066,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "wimley_white_octanol_mean",
+          "auroc": 0.32105263157894737,
+          "abs_auroc": 0.6789473684210526,
+          "direction": "-",
+          "mean_pos": 0.4609975492011079,
+          "mean_neg": 0.6591785659429138,
+          "mannwhitney_p": 0.12427239361387725,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "beta_branched_pair_count",
+          "auroc": 0.3236842105263158,
+          "abs_auroc": 0.6763157894736842,
+          "direction": "-",
+          "mean_pos": 0.47368421052631576,
+          "mean_neg": 1.1,
+          "mannwhitney_p": 0.08755242487582586,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "aa_frac_K",
+          "auroc": 0.32368421052631574,
+          "abs_auroc": 0.6763157894736842,
+          "direction": "-",
+          "mean_pos": 0.052341562012516,
+          "mean_neg": 0.0729334996726301,
+          "mannwhitney_p": 0.12395178798048895,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "oxidation_prone_count",
+          "auroc": 0.6736842105263158,
+          "abs_auroc": 0.6736842105263158,
+          "direction": "+",
+          "mean_pos": 2.789473684210526,
+          "mean_neg": 1.9,
+          "mannwhitney_p": 0.12317667366250057,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "aromatic_count",
+          "auroc": 0.6710526315789473,
+          "abs_auroc": 0.6710526315789473,
+          "direction": "+",
+          "mean_pos": 2.6315789473684212,
+          "mean_neg": 2.0,
+          "mannwhitney_p": 0.12373585220108249,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "aa_frac_T",
+          "auroc": 0.33684210526315794,
+          "abs_auroc": 0.6631578947368421,
+          "direction": "-",
+          "mean_pos": 0.0386915550322005,
+          "mean_neg": 0.05961827785740829,
+          "mannwhitney_p": 0.1523842736234544,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "hopp_woods_mean",
+          "auroc": 0.34736842105263155,
+          "abs_auroc": 0.6526315789473685,
+          "direction": "-",
+          "mean_pos": -0.07338900185534762,
+          "mean_neg": 0.1322112571003875,
+          "mannwhitney_p": 0.1909853704997111,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "aggrescan_a3v_mean",
+          "auroc": 0.6526315789473683,
+          "abs_auroc": 0.6526315789473683,
+          "direction": "+",
+          "mean_pos": 0.03416621770086615,
+          "mean_neg": -0.037235966891401684,
+          "mannwhitney_p": 0.1909853704997111,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "aa_frac_V",
+          "auroc": 0.35,
+          "abs_auroc": 0.65,
+          "direction": "-",
+          "mean_pos": 0.050677171535689645,
+          "mean_neg": 0.06318217692130736,
+          "mannwhitney_p": 0.1862659862418362,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "glycine_fraction",
+          "auroc": 0.6473684210526316,
+          "abs_auroc": 0.6473684210526316,
+          "direction": "+",
+          "mean_pos": 0.056359563133413046,
+          "mean_neg": 0.03099739873652917,
+          "mannwhitney_p": 0.1968574443084542,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "aa_frac_G",
+          "auroc": 0.6473684210526316,
+          "abs_auroc": 0.6473684210526316,
+          "direction": "+",
+          "mean_pos": 0.056359563133413046,
+          "mean_neg": 0.03099739873652917,
+          "mannwhitney_p": 0.1968574443084542,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "janin_mean",
+          "auroc": 0.6473684210526316,
+          "abs_auroc": 0.6473684210526316,
+          "direction": "+",
+          "mean_pos": -0.12033156397509748,
+          "mean_neg": -0.18731707101272316,
+          "mannwhitney_p": 0.20691372777175465,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "max_uncharged_run",
+          "auroc": 0.6421052631578947,
+          "abs_auroc": 0.6421052631578947,
+          "direction": "+",
+          "mean_pos": 9.526315789473685,
+          "mean_neg": 6.7,
+          "mannwhitney_p": 0.21907576185613475,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "grantham_polarity_mean",
+          "auroc": 0.3631578947368421,
+          "abs_auroc": 0.6368421052631579,
+          "direction": "-",
+          "mean_pos": 8.339987816820335,
+          "mean_neg": 8.546513819433384,
+          "mannwhitney_p": 0.24193483207418176,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "aggrescan_a3v_max_5mer",
+          "auroc": 0.6342105263157894,
+          "abs_auroc": 0.6342105263157894,
+          "direction": "+",
+          "mean_pos": 0.8642315789473685,
+          "mean_neg": 0.76076,
+          "mannwhitney_p": 0.2511154956215029,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "proline_fraction",
+          "auroc": 0.368421052631579,
+          "abs_auroc": 0.631578947368421,
+          "direction": "-",
+          "mean_pos": 0.03156586686413878,
+          "mean_neg": 0.048617304595565465,
+          "mannwhitney_p": 0.25048315608968263,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "aa_frac_P",
+          "auroc": 0.368421052631579,
+          "abs_auroc": 0.631578947368421,
+          "direction": "-",
+          "mean_pos": 0.03156586686413878,
+          "mean_neg": 0.048617304595565465,
+          "mannwhitney_p": 0.25048315608968263,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "min_gln_deamidation_t50_days",
+          "auroc": 0.3684210526315789,
+          "abs_auroc": 0.631578947368421,
+          "direction": "-",
+          "mean_pos": 9621.052631578947,
+          "mean_neg": 11940.0,
+          "mannwhitney_p": 0.2516999910587371,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "hplc_retention_guo_sum",
+          "auroc": 0.631578947368421,
+          "abs_auroc": 0.631578947368421,
+          "direction": "+",
+          "mean_pos": 68.39473684210527,
+          "mean_neg": 61.830000000000005,
+          "mannwhitney_p": 0.2609548701950305,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        },
+        {
+          "feature": "negative_fraction",
+          "auroc": 0.37105263157894736,
+          "abs_auroc": 0.6289473684210527,
+          "direction": "-",
+          "mean_pos": 0.11844177101732536,
+          "mean_neg": 0.15599676169241386,
+          "mannwhitney_p": 0.27004333521214086,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 0.8815767211863049
+        }
+      ]
+    },
+    "cpad2_solution_amyloid": {
+      "description": "CPAD 2.0 (incl. WALTZ-DB 2.0 / AmyLoad) experimentally validated solution amyloid aggregation",
+      "n_samples": 2031,
+      "positive_rate": 0.45150172328902016,
+      "models": [
+        {
+          "model": "legacy_vaxrank_2016_rules",
+          "cv": "zero_shot",
+          "auroc": 0.4773214505970409,
+          "pr_auc": 0.5115482406179039,
+          "n_features": 10
+        },
+        {
+          "model": "pepsysco_style_length_janin_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.7728239184445415,
+          "fold_auroc_mean": 0.7730740723335866,
+          "fold_auroc_std": 0.018172338287851156,
+          "pr_auc": 0.7558662092793242,
+          "n_features": 3
+        },
+        {
+          "model": "aa_composition_plus_length_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.8591628505253843,
+          "fold_auroc_mean": 0.8589453515631085,
+          "fold_auroc_std": 0.009429920736602813,
+          "pr_auc": 0.8242427409998571,
+          "n_features": 21
+        },
+        {
+          "model": "all_features_logistic_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.8720086771123541,
+          "fold_auroc_mean": 0.872609005268561,
+          "fold_auroc_std": 0.007350966528621787,
+          "pr_auc": 0.8502931521968515,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_random_forest",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.8862078552143923,
+          "fold_auroc_mean": 0.8868698082745337,
+          "fold_auroc_std": 0.01117752752555575,
+          "pr_auc": 0.8628925921404905,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_hist_gbdt",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.896922091982873,
+          "fold_auroc_mean": 0.8974655508757241,
+          "fold_auroc_std": 0.01420875949939852,
+          "pr_auc": 0.8816376465519769,
+          "n_features": 133
+        }
+      ],
+      "top_features": [
+        {
+          "feature": "aggrescan_a3v_max_5mer",
+          "auroc": 0.8322485311363844,
+          "abs_auroc": 0.8322485311363844,
+          "direction": "+",
+          "mean_pos": 0.765468193384224,
+          "mean_neg": 0.0789741921005386,
+          "mannwhitney_p": 7.542492437782385e-147,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.0106939866628397e-144
+        },
+        {
+          "feature": "cf_beta_max_7mer",
+          "auroc": 0.8255713443846435,
+          "abs_auroc": 0.8255713443846435,
+          "direction": "+",
+          "mean_pos": 1.22065306122449,
+          "mean_neg": 1.0309697358297,
+          "mannwhitney_p": 4.4035879002178067e-141,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.9504038931459303e-139
+        },
+        {
+          "feature": "aggrescan_a3v_max_7mer",
+          "auroc": 0.8252845219658984,
+          "abs_auroc": 0.8252845219658984,
+          "direction": "+",
+          "mean_pos": 0.5282379654151736,
+          "mean_neg": -0.07414707831067796,
+          "mannwhitney_p": 7.7503929772997e-141,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.461842196527199e-139
+        },
+        {
+          "feature": "kd_max_5mer",
+          "auroc": 0.8187184421920672,
+          "abs_auroc": 0.8187184421920672,
+          "direction": "+",
+          "mean_pos": 1.6074881861141403,
+          "mean_neg": -0.11080789946140036,
+          "mannwhitney_p": 2.7158831937123468e-135,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 9.098208698936361e-134
+        },
+        {
+          "feature": "kd_max_7mer",
+          "auroc": 0.8085430987393518,
+          "abs_auroc": 0.8085430987393518,
+          "direction": "+",
+          "mean_pos": 1.0528457184400477,
+          "mean_neg": -0.4807348037958451,
+          "mannwhitney_p": 6.485846082833229e-127,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.7382067501993053e-125
+        },
+        {
+          "feature": "hplc_retention_guo_sum",
+          "auroc": 0.8039319144270698,
+          "abs_auroc": 0.8039319144270698,
+          "direction": "+",
+          "mean_pos": 32.11853871319521,
+          "mean_neg": 13.988868940754038,
+          "mannwhitney_p": 3.296735278549332e-123,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 7.362708788760174e-122
+        },
+        {
+          "feature": "janin_max_6mer",
+          "auroc": 0.7758037390679544,
+          "abs_auroc": 0.7758037390679544,
+          "direction": "+",
+          "mean_pos": 0.1559832788077063,
+          "mean_neg": -0.12626870137642132,
+          "mannwhitney_p": 8.14475232327441e-102,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.5591383018839583e-100
+        },
+        {
+          "feature": "aggrescan_a3v_cterm_15mer",
+          "auroc": 0.7714025322601803,
+          "abs_auroc": 0.7714025322601803,
+          "direction": "+",
+          "mean_pos": 0.3667856322703106,
+          "mean_neg": -0.12234595886858007,
+          "mannwhitney_p": 1.2151018144607714e-98,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.0352955392217921e-97
+        },
+        {
+          "feature": "aggrescan_a3v_mean",
+          "auroc": 0.7638844565743026,
+          "abs_auroc": 0.7638844565743026,
+          "direction": "+",
+          "mean_pos": 0.3497201530278215,
+          "mean_neg": -0.12261222812703836,
+          "mannwhitney_p": 2.3373568134404717e-93,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.480064588900258e-92
+        },
+        {
+          "feature": "cf_beta_cterm_15mer",
+          "auroc": 0.7629770013450308,
+          "abs_auroc": 0.7629770013450308,
+          "direction": "+",
+          "mean_pos": 1.167659342444784,
+          "mean_neg": 1.0139872494600952,
+          "mannwhitney_p": 9.906246470135212e-93,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.3274370269981185e-91
+        },
+        {
+          "feature": "kd_cterm_10mer",
+          "auroc": 0.7625913083996876,
+          "abs_auroc": 0.7625913083996876,
+          "direction": "+",
+          "mean_pos": 0.6942379394505894,
+          "mean_neg": -0.6034322190875153,
+          "mannwhitney_p": 1.8283358562854056e-92,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.2272454976567667e-91
+        },
+        {
+          "feature": "kd_cterm_15mer",
+          "auroc": 0.7594289199227049,
+          "abs_auroc": 0.7594289199227049,
+          "direction": "+",
+          "mean_pos": 0.6262196690986223,
+          "mean_neg": -0.6074683669611856,
+          "mannwhitney_p": 2.690978797962317e-90,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.0049263243912536e-89
+        },
+        {
+          "feature": "cf_beta_mean",
+          "auroc": 0.7552964255857344,
+          "abs_auroc": 0.7552964255857344,
+          "direction": "+",
+          "mean_pos": 1.1631729940141418,
+          "mean_neg": 1.013872394788467,
+          "mannwhitney_p": 1.672932645768179e-87,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.7244074964072e-86
+        },
+        {
+          "feature": "kd_cterm_7mer",
+          "auroc": 0.7528398356204078,
+          "abs_auroc": 0.7528398356204078,
+          "direction": "+",
+          "mean_pos": 0.6693280365581347,
+          "mean_neg": -0.5964824313926648,
+          "mannwhitney_p": 7.288372794508366e-86,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 6.804188657234831e-85
+        },
+        {
+          "feature": "kd_hydrophobicity_mean",
+          "auroc": 0.7528114470533647,
+          "abs_auroc": 0.7528114470533647,
+          "direction": "+",
+          "mean_pos": 0.5751252392612046,
+          "mean_neg": -0.6072626367669123,
+          "mannwhitney_p": 7.616629093919586e-86,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 6.804188657234831e-85
+        },
+        {
+          "feature": "hplc_retention_guo_mean",
+          "auroc": 0.7474420922178128,
+          "abs_auroc": 0.7474420922178128,
+          "direction": "+",
+          "mean_pos": 3.148291135801223,
+          "mean_neg": 1.9550125282743984,
+          "mannwhitney_p": 2.567812192417395e-82,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.150542711149568e-81
+        },
+        {
+          "feature": "grantham_polarity_mean",
+          "auroc": 0.25291178595412017,
+          "abs_auroc": 0.7470882140458799,
+          "direction": "-",
+          "mean_pos": 7.824196311882309,
+          "mean_neg": 8.743853749858186,
+          "mannwhitney_p": 4.357292876418453e-82,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.4345720320004274e-81
+        },
+        {
+          "feature": "aliphatic_index",
+          "auroc": 0.7351150911664568,
+          "abs_auroc": 0.7351150911664568,
+          "direction": "+",
+          "mean_pos": 117.9695703370091,
+          "mean_neg": 65.73627581631226,
+          "mannwhitney_p": 5.255469773636005e-75,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.912405275929026e-74
+        },
+        {
+          "feature": "boman_index",
+          "auroc": 0.2662270028134049,
+          "abs_auroc": 0.7337729971865952,
+          "direction": "-",
+          "mean_pos": 0.15242314734598067,
+          "mean_neg": 1.7842868905939615,
+          "mannwhitney_p": 1.1256371497308109e-73,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 7.938704108627824e-73
+        },
+        {
+          "feature": "eisenberg_hydrophobicity_mean",
+          "auroc": 0.7300712259357949,
+          "abs_auroc": 0.7300712259357949,
+          "direction": "+",
+          "mean_pos": 0.2996950069475382,
+          "mean_neg": -0.012160794930030272,
+          "mannwhitney_p": 2.030249183801396e-71,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.3602669531469352e-70
+        },
+        {
+          "feature": "kd_nterm_7mer",
+          "auroc": 0.7276327459184093,
+          "abs_auroc": 0.7276327459184093,
+          "direction": "+",
+          "mean_pos": 0.5002674352183621,
+          "mean_neg": -0.6163977943062323,
+          "mannwhitney_p": 5.937182629395876e-70,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.7884879635192733e-69
+        },
+        {
+          "feature": "kd_cterm_5mer",
+          "auroc": 0.7259813144493891,
+          "abs_auroc": 0.7259813144493891,
+          "direction": "+",
+          "mean_pos": 0.6271828426026901,
+          "mean_neg": -0.6024775583482945,
+          "mannwhitney_p": 5.714426062586807e-69,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.4806049653937827e-68
+        },
+        {
+          "feature": "hydrophobic_fraction",
+          "auroc": 0.7167197891806276,
+          "abs_auroc": 0.7167197891806276,
+          "direction": "+",
+          "mean_pos": 0.4892545892886443,
+          "mean_neg": 0.3349843418127631,
+          "mannwhitney_p": 6.570972118275972e-65,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.828305494995566e-64
+        },
+        {
+          "feature": "cf_turn_mean",
+          "auroc": 0.2841108211344071,
+          "abs_auroc": 0.7158891788655929,
+          "direction": "-",
+          "mean_pos": 0.8898130842862142,
+          "mean_neg": 1.0371226880876068,
+          "mannwhitney_p": 4.167641190517726e-63,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.3269329980390635e-62
+        },
+        {
+          "feature": "janin_cterm_15mer",
+          "auroc": 0.707150394796865,
+          "abs_auroc": 0.707150394796865,
+          "direction": "+",
+          "mean_pos": 0.03999875503147041,
+          "mean_neg": -0.16688386568548147,
+          "mannwhitney_p": 2.9971576343039215e-58,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.5446889346027905e-57
+        },
+        {
+          "feature": "janin_mean",
+          "auroc": 0.7019171092998988,
+          "abs_auroc": 0.7019171092998988,
+          "direction": "+",
+          "mean_pos": 0.03272657143014098,
+          "mean_neg": -0.16679251293289987,
+          "mannwhitney_p": 1.9614197221966182e-55,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 9.734453436086921e-55
+        },
+        {
+          "feature": "max_beta_branched_run",
+          "auroc": 0.699839849325233,
+          "abs_auroc": 0.699839849325233,
+          "direction": "+",
+          "mean_pos": 1.644492911668484,
+          "mean_neg": 0.9614003590664273,
+          "mannwhitney_p": 7.5874175941817e-60,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 4.066855830481391e-59
+        },
+        {
+          "feature": "hopp_woods_mean",
+          "auroc": 0.30491670402863136,
+          "abs_auroc": 0.6950832959713686,
+          "direction": "-",
+          "mean_pos": -0.5789156185856533,
+          "mean_neg": -0.08765891855382336,
+          "mannwhitney_p": 7.312069060201519e-52,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.3786801864379435e-51
+        },
+        {
+          "feature": "wimley_white_octanol_mean",
+          "auroc": 0.3074379024568836,
+          "abs_auroc": 0.6925620975431164,
+          "direction": "-",
+          "mean_pos": 0.15890504293769908,
+          "mean_neg": 0.5621599493292494,
+          "mannwhitney_p": 1.4155519562157428e-50,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 6.322798737763651e-50
+        },
+        {
+          "feature": "aa_frac_V",
+          "auroc": 0.6857082164344351,
+          "abs_auroc": 0.6857082164344351,
+          "direction": "+",
+          "mean_pos": 0.14805960163322854,
+          "mean_neg": 0.0671803963724966,
+          "mannwhitney_p": 2.7659826351066886e-53,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.3237202610867724e-52
+        }
+      ]
+    },
+    "peptsol_protected_insolubility": {
+      "description": "PeptSol parent-peptide organic-solvent insolubility (>=50% tested solvents insoluble)",
+      "n_samples": 66,
+      "positive_rate": 0.19696969696969696,
+      "models": [
+        {
+          "model": "legacy_vaxrank_2016_rules",
+          "cv": "zero_shot",
+          "auroc": 0.5224963715529753,
+          "pr_auc": 0.27622652073201526,
+          "n_features": 10
+        },
+        {
+          "model": "pepsysco_style_length_janin_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.4034833091436865,
+          "fold_auroc_mean": 0.4539393939393939,
+          "fold_auroc_std": 0.1532314909121573,
+          "pr_auc": 0.16957696724393795,
+          "n_features": 3
+        },
+        {
+          "model": "aa_composition_plus_length_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.6328011611030478,
+          "fold_auroc_mean": 0.7036363636363636,
+          "fold_auroc_std": 0.2473247123013951,
+          "pr_auc": 0.2918555329485902,
+          "n_features": 21
+        },
+        {
+          "model": "all_features_logistic_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.8084179970972424,
+          "fold_auroc_mean": 0.8121212121212121,
+          "fold_auroc_std": 0.19183517565586466,
+          "pr_auc": 0.5966768274460582,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_random_forest",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.7343976777939043,
+          "fold_auroc_mean": 0.7575757575757576,
+          "fold_auroc_std": 0.17443599261283382,
+          "pr_auc": 0.3589457378604931,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_hist_gbdt",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.6966618287373004,
+          "fold_auroc_mean": 0.7448484848484849,
+          "fold_auroc_std": 0.1442678867263809,
+          "pr_auc": 0.44902207471801064,
+          "n_features": 133
+        }
+      ],
+      "top_features": [
+        {
+          "feature": "proline_fraction",
+          "auroc": 0.3113207547169811,
+          "abs_auroc": 0.6886792452830188,
+          "direction": "-",
+          "mean_pos": 0.0,
+          "mean_neg": 0.10035938903863431,
+          "mannwhitney_p": 0.010174019562522217,
+          "spearman_rho_continuous": -0.3170556353377609,
+          "fdr_q": 0.5404854515140323
+        },
+        {
+          "feature": "aa_frac_P",
+          "auroc": 0.3113207547169811,
+          "abs_auroc": 0.6886792452830188,
+          "direction": "-",
+          "mean_pos": 0.0,
+          "mean_neg": 0.10035938903863431,
+          "mannwhitney_p": 0.010174019562522217,
+          "spearman_rho_continuous": -0.3170556353377609,
+          "fdr_q": 0.5404854515140323
+        },
+        {
+          "feature": "tiny_fraction",
+          "auroc": 0.6473149492017416,
+          "abs_auroc": 0.6473149492017416,
+          "direction": "+",
+          "mean_pos": 0.389920976459438,
+          "mean_neg": 0.22663222521713083,
+          "mannwhitney_p": 0.09700379598764818,
+          "spearman_rho_continuous": 0.29548950518966943,
+          "fdr_q": 0.8561678188955906
+        },
+        {
+          "feature": "hplc_retention_guo_mean",
+          "auroc": 0.35921625544267055,
+          "abs_auroc": 0.6407837445573294,
+          "direction": "-",
+          "mean_pos": 2.992824483209098,
+          "mean_neg": 4.204425726265349,
+          "mannwhitney_p": 0.11937787563151517,
+          "spearman_rho_continuous": -0.196695497061384,
+          "fdr_q": 0.8561678188955906
+        },
+        {
+          "feature": "beta_branched_pair_count",
+          "auroc": 0.6328011611030478,
+          "abs_auroc": 0.6328011611030478,
+          "direction": "+",
+          "mean_pos": 0.46153846153846156,
+          "mean_neg": 0.1509433962264151,
+          "mannwhitney_p": 0.023499367457131836,
+          "spearman_rho_continuous": 0.22843583034643963,
+          "fdr_q": 0.5404854515140323
+        },
+        {
+          "feature": "sterically_hindered_pair_count",
+          "auroc": 0.6328011611030478,
+          "abs_auroc": 0.6328011611030478,
+          "direction": "+",
+          "mean_pos": 0.46153846153846156,
+          "mean_neg": 0.1509433962264151,
+          "mannwhitney_p": 0.023499367457131836,
+          "spearman_rho_continuous": 0.22843583034643963,
+          "fdr_q": 0.5404854515140323
+        },
+        {
+          "feature": "hydrophobic_fraction",
+          "auroc": 0.3693759071117562,
+          "abs_auroc": 0.6306240928882438,
+          "direction": "-",
+          "mean_pos": 0.47447424370501295,
+          "mean_neg": 0.6592917041030248,
+          "mannwhitney_p": 0.14556605953378896,
+          "spearman_rho_continuous": -0.1922403570464384,
+          "fdr_q": 0.8810577287571436
+        },
+        {
+          "feature": "hydrophobic_moment_beta",
+          "auroc": 0.37155297532656023,
+          "abs_auroc": 0.6284470246734397,
+          "direction": "-",
+          "mean_pos": 0.12311996142482395,
+          "mean_neg": 0.17738975397831944,
+          "mannwhitney_p": 0.1559524709805316,
+          "spearman_rho_continuous": -0.23331890368871458,
+          "fdr_q": 0.8967267081380568
+        },
+        {
+          "feature": "max_beta_branched_run",
+          "auroc": 0.6248185776487664,
+          "abs_auroc": 0.6248185776487664,
+          "direction": "+",
+          "mean_pos": 0.9230769230769231,
+          "mean_neg": 0.49056603773584906,
+          "mannwhitney_p": 0.11437556152978866,
+          "spearman_rho_continuous": 0.35216380585498497,
+          "fdr_q": 0.8561678188955906
+        },
+        {
+          "feature": "hopp_woods_max_6mer",
+          "auroc": 0.6182873730043542,
+          "abs_auroc": 0.6182873730043542,
+          "direction": "+",
+          "mean_pos": -0.358974358974359,
+          "mean_neg": -0.6804402515723271,
+          "mannwhitney_p": 0.19061116575161607,
+          "spearman_rho_continuous": 0.2452931969473861,
+          "fdr_q": 0.9332126559848908
+        },
+        {
+          "feature": "mean_residue_volume",
+          "auroc": 0.38316400580551524,
+          "abs_auroc": 0.6168359941944848,
+          "direction": "-",
+          "mean_pos": 119.0026934603858,
+          "mean_neg": 134.0132172806229,
+          "mannwhitney_p": 0.19657044935153745,
+          "spearman_rho_continuous": -0.2407484741339078,
+          "fdr_q": 0.9332126559848908
+        },
+        {
+          "feature": "wimley_white_octanol_mean",
+          "auroc": 0.6168359941944848,
+          "abs_auroc": 0.6168359941944848,
+          "direction": "+",
+          "mean_pos": 0.23973180665488356,
+          "mean_neg": -0.157412623539982,
+          "mannwhitney_p": 0.19660322676712028,
+          "spearman_rho_continuous": 0.25193014666209734,
+          "fdr_q": 0.9332126559848908
+        },
+        {
+          "feature": "aa_frac_V",
+          "auroc": 0.6132075471698114,
+          "abs_auroc": 0.6132075471698114,
+          "direction": "+",
+          "mean_pos": 0.12655293424524194,
+          "mean_neg": 0.06377657981431566,
+          "mannwhitney_p": 0.13022468866060408,
+          "spearman_rho_continuous": 0.3746634720216119,
+          "fdr_q": 0.8561678188955906
+        },
+        {
+          "feature": "aliphatic_index",
+          "auroc": 0.38824383164005805,
+          "abs_auroc": 0.611756168359942,
+          "direction": "-",
+          "mean_pos": 141.93492405030867,
+          "mean_neg": 184.63791554357593,
+          "mannwhitney_p": 0.21456560180255135,
+          "spearman_rho_continuous": -0.20478445107061305,
+          "fdr_q": 0.9332126559848908
+        },
+        {
+          "feature": "wimley_white_interface_mean",
+          "auroc": 0.6052249637155298,
+          "abs_auroc": 0.6052249637155298,
+          "direction": "+",
+          "mean_pos": 0.007740944952483399,
+          "mean_neg": -0.09501265348906862,
+          "mannwhitney_p": 0.24496272456857504,
+          "spearman_rho_continuous": 0.21217596750802642,
+          "fdr_q": 0.9332126559848908
+        },
+        {
+          "feature": "grantham_polarity_mean",
+          "auroc": 0.6037735849056605,
+          "abs_auroc": 0.6037735849056605,
+          "direction": "+",
+          "mean_pos": 7.747612643766492,
+          "mean_neg": 7.114678047319557,
+          "mannwhitney_p": 0.2516778757354038,
+          "spearman_rho_continuous": 0.21555495006802547,
+          "fdr_q": 0.9332126559848908
+        },
+        {
+          "feature": "aa_frac_L",
+          "auroc": 0.39622641509433965,
+          "abs_auroc": 0.6037735849056604,
+          "direction": "-",
+          "mean_pos": 0.24743205512436278,
+          "mean_neg": 0.394152440850554,
+          "mannwhitney_p": 0.24777047932909058,
+          "spearman_rho_continuous": -0.25327873300967396,
+          "fdr_q": 0.9332126559848908
+        },
+        {
+          "feature": "hopp_woods_mean",
+          "auroc": 0.602322206095791,
+          "abs_auroc": 0.602322206095791,
+          "direction": "+",
+          "mean_pos": -0.5432394528548374,
+          "mean_neg": -0.7785392333033843,
+          "mannwhitney_p": 0.25853239589790444,
+          "spearman_rho_continuous": 0.17027310425274403,
+          "fdr_q": 0.9332126559848908
+        },
+        {
+          "feature": "beta_branched_fraction",
+          "auroc": 0.600145137880987,
+          "abs_auroc": 0.600145137880987,
+          "direction": "+",
+          "mean_pos": 0.19352762621993394,
+          "mean_neg": 0.12016322252171309,
+          "mannwhitney_p": 0.20951583277095553,
+          "spearman_rho_continuous": 0.3057614296819673,
+          "fdr_q": 0.9332126559848908
+        },
+        {
+          "feature": "c_terminal_gly_gly",
+          "auroc": 0.5965166908563135,
+          "abs_auroc": 0.5965166908563135,
+          "direction": "+",
+          "mean_pos": 0.23076923076923078,
+          "mean_neg": 0.03773584905660377,
+          "mannwhitney_p": 0.020259185134897075,
+          "spearman_rho_continuous": 0.2383412568770735,
+          "fdr_q": 0.5404854515140323
+        },
+        {
+          "feature": "length",
+          "auroc": 0.5928882438316402,
+          "abs_auroc": 0.5928882438316402,
+          "direction": "+",
+          "mean_pos": 8.615384615384615,
+          "mean_neg": 10.660377358490566,
+          "mannwhitney_p": 0.30156287648313485,
+          "spearman_rho_continuous": 0.3769940309288548,
+          "fdr_q": 0.9332126559848908
+        },
+        {
+          "feature": "max_uncharged_run",
+          "auroc": 0.5914368650217707,
+          "abs_auroc": 0.5914368650217707,
+          "direction": "+",
+          "mean_pos": 7.461538461538462,
+          "mean_neg": 10.11320754716981,
+          "mannwhitney_p": 0.3105627190331228,
+          "spearman_rho_continuous": 0.3168584668372015,
+          "fdr_q": 0.9332126559848908
+        },
+        {
+          "feature": "proline_glycine_fraction",
+          "auroc": 0.4107402031930334,
+          "abs_auroc": 0.5892597968069666,
+          "direction": "-",
+          "mean_pos": 0.25862919132149903,
+          "mean_neg": 0.2122042527702905,
+          "mannwhitney_p": 0.31235165026801137,
+          "spearman_rho_continuous": 0.021638299267743487,
+          "fdr_q": 0.9332126559848908
+        },
+        {
+          "feature": "dpp4_nterm_motif",
+          "auroc": 0.5878084179970973,
+          "abs_auroc": 0.5878084179970973,
+          "direction": "+",
+          "mean_pos": 0.3076923076923077,
+          "mean_neg": 0.1320754716981132,
+          "mannwhitney_p": 0.13400887600104897,
+          "spearman_rho_continuous": 0.1990914143614276,
+          "fdr_q": 0.8561678188955906
+        },
+        {
+          "feature": "janin_max_6mer",
+          "auroc": 0.5870827285921625,
+          "abs_auroc": 0.5870827285921625,
+          "direction": "+",
+          "mean_pos": 0.26282051282051283,
+          "mean_neg": 0.17955974842767294,
+          "mannwhitney_p": 0.3356393416237218,
+          "spearman_rho_continuous": 0.054139694073464424,
+          "fdr_q": 0.9332126559848908
+        },
+        {
+          "feature": "aggrescan_a3v_mean",
+          "auroc": 0.4136429608127722,
+          "abs_auroc": 0.5863570391872278,
+          "direction": "-",
+          "mean_pos": 0.25886097236097233,
+          "mean_neg": 0.47455438754117996,
+          "mannwhitney_p": 0.34082549175100363,
+          "spearman_rho_continuous": -0.20500093640638942,
+          "fdr_q": 0.9332126559848908
+        },
+        {
+          "feature": "penultimate_proline",
+          "auroc": 0.41509433962264153,
+          "abs_auroc": 0.5849056603773585,
+          "direction": "-",
+          "mean_pos": 0.0,
+          "mean_neg": 0.16981132075471697,
+          "mannwhitney_p": 0.11570401495581212,
+          "spearman_rho_continuous": -0.021620788909218053,
+          "fdr_q": 0.8561678188955906
+        },
+        {
+          "feature": "proline_pair_count",
+          "auroc": 0.41509433962264153,
+          "abs_auroc": 0.5849056603773585,
+          "direction": "-",
+          "mean_pos": 0.0,
+          "mean_neg": 0.8490566037735849,
+          "mannwhitney_p": 0.11695068514704618,
+          "spearman_rho_continuous": -0.004897066593392577,
+          "fdr_q": 0.8561678188955906
+        },
+        {
+          "feature": "charge_patterning_asymmetry",
+          "auroc": 0.579100145137881,
+          "abs_auroc": 0.579100145137881,
+          "direction": "+",
+          "mean_pos": 0.0036380634487143365,
+          "mean_neg": 0.0007044898672257162,
+          "mannwhitney_p": 0.10332547981050325,
+          "spearman_rho_continuous": 0.31192557644077623,
+          "fdr_q": 0.8561678188955906
+        },
+        {
+          "feature": "net_charge_ph74",
+          "auroc": 0.4259796806966618,
+          "abs_auroc": 0.5740203193033382,
+          "direction": "-",
+          "mean_pos": -0.3865937572334897,
+          "mean_neg": -0.11838726149170294,
+          "mannwhitney_p": 0.2545619656958188,
+          "spearman_rho_continuous": -0.1544635546909763,
+          "fdr_q": 0.9332126559848908
+        }
+      ]
+    },
+    "pepsysco_batch_failure": {
+      "description": "PepSySco TC Peptide Lab ambient commercial batch Fmoc-SPPS (Wang/2-CTC + TBTU, MS1 ratio <50% fail)",
+      "n_samples": 1771,
+      "positive_rate": 0.13043478260869565,
+      "models": [
+        {
+          "model": "legacy_vaxrank_2016_rules",
+          "cv": "zero_shot",
+          "auroc": 0.601214370045539,
+          "pr_auc": 0.20135299965404702,
+          "n_features": 10
+        },
+        {
+          "model": "pepsysco_style_length_janin_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.762079046494631,
+          "fold_auroc_mean": 0.7639307038937011,
+          "fold_auroc_std": 0.041162875624123275,
+          "pr_auc": 0.33406546404472903,
+          "n_features": 3
+        },
+        {
+          "model": "aa_composition_plus_length_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.7716337774779334,
+          "fold_auroc_mean": 0.77405811117652,
+          "fold_auroc_std": 0.013470200154948982,
+          "pr_auc": 0.40129729106957657,
+          "n_features": 21
+        },
+        {
+          "model": "all_features_logistic_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.768665317366616,
+          "fold_auroc_mean": 0.7701614065860134,
+          "fold_auroc_std": 0.022817617646499734,
+          "pr_auc": 0.35555951450388673,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_random_forest",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.7592286501377411,
+          "fold_auroc_mean": 0.7607773586265723,
+          "fold_auroc_std": 0.029647160633336805,
+          "pr_auc": 0.4027690557079656,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_hist_gbdt",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.7620959127452634,
+          "fold_auroc_mean": 0.7635144226726096,
+          "fold_auroc_std": 0.025377444504960447,
+          "pr_auc": 0.379060878257365,
+          "n_features": 133
+        }
+      ],
+      "top_features": [
+        {
+          "feature": "janin_mean",
+          "auroc": 0.7349412492269636,
+          "abs_auroc": 0.7349412492269636,
+          "direction": "+",
+          "mean_pos": 0.04282337656141485,
+          "mean_neg": -0.11823863451610779,
+          "mannwhitney_p": 9.157019536851265e-31,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.0349947392547877e-28
+        },
+        {
+          "feature": "janin_cterm_15mer",
+          "auroc": 0.7340220385674932,
+          "abs_auroc": 0.7340220385674932,
+          "direction": "+",
+          "mean_pos": 0.04198592653138108,
+          "mean_neg": -0.11860184386320752,
+          "mannwhitney_p": 1.5447682675444593e-30,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.0349947392547877e-28
+        },
+        {
+          "feature": "janin_sum",
+          "auroc": 0.7325602968460112,
+          "abs_auroc": 0.7325602968460112,
+          "direction": "+",
+          "mean_pos": 0.6285714285714286,
+          "mean_neg": -1.6468181818181817,
+          "mannwhitney_p": 3.526814287968526e-30,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.5753103819592748e-28
+        },
+        {
+          "feature": "kd_max_7mer",
+          "auroc": 0.7194411648957104,
+          "abs_auroc": 0.7194411648957104,
+          "direction": "+",
+          "mean_pos": 1.4967223252937538,
+          "mean_neg": 0.7020686456400742,
+          "mannwhitney_p": 4.7356691889188515e-27,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.5864491782878153e-25
+        },
+        {
+          "feature": "kd_hydrophobicity_mean",
+          "auroc": 0.7181986844324506,
+          "abs_auroc": 0.7181986844324506,
+          "direction": "+",
+          "mean_pos": 0.4988494722474559,
+          "mean_neg": -0.18489878914526298,
+          "mannwhitney_p": 9.172000687026933e-27,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.458096184123218e-25
+        },
+        {
+          "feature": "kd_cterm_15mer",
+          "auroc": 0.7174186203406983,
+          "abs_auroc": 0.7174186203406983,
+          "direction": "+",
+          "mean_pos": 0.49673522485210797,
+          "mean_neg": -0.18646789988510767,
+          "mannwhitney_p": 1.385957689523572e-26,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.0953055066026444e-25
+        },
+        {
+          "feature": "kd_max_5mer",
+          "auroc": 0.7169730702198234,
+          "abs_auroc": 0.7169730702198234,
+          "direction": "+",
+          "mean_pos": 2.0465800865800867,
+          "mean_neg": 1.264922077922078,
+          "mannwhitney_p": 1.7517517629115784e-26,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.35335337471645e-25
+        },
+        {
+          "feature": "kd_cterm_10mer",
+          "auroc": 0.7158345983021308,
+          "abs_auroc": 0.7158345983021308,
+          "direction": "+",
+          "mean_pos": 0.5627513227513228,
+          "mean_neg": -0.18945472582972583,
+          "mannwhitney_p": 3.189968707565936e-26,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 5.3431975851729425e-25
+        },
+        {
+          "feature": "positive_fraction",
+          "auroc": 0.2918746837578006,
+          "abs_auroc": 0.7081253162421994,
+          "direction": "-",
+          "mean_pos": 0.07096343221599542,
+          "mean_neg": 0.1305362019725636,
+          "mannwhitney_p": 7.319546851416637e-25,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.0897991978775881e-23
+        },
+        {
+          "feature": "eisenberg_hydrophobicity_mean",
+          "auroc": 0.7065975150390734,
+          "abs_auroc": 0.7065975150390734,
+          "direction": "+",
+          "mean_pos": 0.2543086302036234,
+          "mean_neg": 0.04745069212086639,
+          "mannwhitney_p": 3.662800928084688e-24,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 4.908153243633482e-23
+        },
+        {
+          "feature": "janin_max_6mer",
+          "auroc": 0.7024006296733569,
+          "abs_auroc": 0.7024006296733569,
+          "direction": "+",
+          "mean_pos": 0.2711399711399711,
+          "mean_neg": 0.13450216450216448,
+          "mannwhitney_p": 2.9245198458821436e-23,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.5625969031655203e-22
+        },
+        {
+          "feature": "hplc_retention_guo_sum",
+          "auroc": 0.7003935458480913,
+          "abs_auroc": 0.7003935458480913,
+          "direction": "+",
+          "mean_pos": 44.816017316017316,
+          "mean_neg": 35.156168831168834,
+          "mannwhitney_p": 7.897546894189781e-23,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 8.81892736517859e-22
+        },
+        {
+          "feature": "kd_min_7mer",
+          "auroc": 0.6901964918198684,
+          "abs_auroc": 0.6901964918198684,
+          "direction": "+",
+          "mean_pos": -0.4128014842300557,
+          "mean_neg": -1.119721706864564,
+          "mannwhitney_p": 1.0073889764894129e-20,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.0383855603813949e-19
+        },
+        {
+          "feature": "kd_cterm_7mer",
+          "auroc": 0.6838688367909147,
+          "abs_auroc": 0.6838688367909147,
+          "direction": "+",
+          "mean_pos": 0.5291898577612862,
+          "mean_neg": -0.2280426716141002,
+          "mannwhitney_p": 1.8020992732239783e-19,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.724866447228665e-18
+        },
+        {
+          "feature": "boman_index",
+          "auroc": 0.3200033732501265,
+          "abs_auroc": 0.6799966267498735,
+          "direction": "-",
+          "mean_pos": 0.4483675584213007,
+          "mean_neg": 1.420971932279453,
+          "mannwhitney_p": 1.0047145055131437e-18,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 8.414483983672579e-18
+        },
+        {
+          "feature": "hydrophobic_fraction",
+          "auroc": 0.679979760499241,
+          "abs_auroc": 0.679979760499241,
+          "direction": "+",
+          "mean_pos": 0.536629564961759,
+          "mean_neg": 0.44116676835242635,
+          "mannwhitney_p": 8.066234992757953e-19,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 7.205836593530437e-18
+        },
+        {
+          "feature": "bulky_fraction",
+          "auroc": 0.3258643953449148,
+          "abs_auroc": 0.6741356046550853,
+          "direction": "-",
+          "mean_pos": 0.17514404534226816,
+          "mean_neg": 0.246846818709862,
+          "mannwhitney_p": 9.489741179211835e-18,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 7.480148929496387e-17
+        },
+        {
+          "feature": "aggrescan_a3v_max_5mer",
+          "auroc": 0.665459324225558,
+          "abs_auroc": 0.665459324225558,
+          "direction": "+",
+          "mean_pos": 0.8011463203463203,
+          "mean_neg": 0.5826110389610389,
+          "mannwhitney_p": 4.621242958070652e-16,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.4402586465637076e-15
+        },
+        {
+          "feature": "aggrescan_a3v_max_7mer",
+          "auroc": 0.6646848822173497,
+          "abs_auroc": 0.6646848822173497,
+          "direction": "+",
+          "mean_pos": 0.5842764378478664,
+          "mean_neg": 0.3643504638218924,
+          "mannwhitney_p": 6.316734818911655e-16,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 4.454960345969273e-15
+        },
+        {
+          "feature": "cf_turn_mean",
+          "auroc": 0.3357873728003598,
+          "abs_auroc": 0.6642126271996402,
+          "direction": "-",
+          "mean_pos": 0.9026290661409424,
+          "mean_neg": 0.9667166962793974,
+          "mannwhitney_p": 7.637098790677346e-16,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 5.116856189753822e-15
+        },
+        {
+          "feature": "net_charge_ph55",
+          "auroc": 0.3478720413785349,
+          "abs_auroc": 0.6521279586214651,
+          "direction": "-",
+          "mean_pos": -0.4185837054331456,
+          "mean_neg": 0.46719846951115407,
+          "mannwhitney_p": 8.20741218980848e-14,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 4.781709710584072e-13
+        },
+        {
+          "feature": "hplc_retention_guo_mean",
+          "auroc": 0.6488769888120538,
+          "abs_auroc": 0.6488769888120538,
+          "direction": "+",
+          "mean_pos": 3.0263959565471863,
+          "mean_neg": 2.5535782312357806,
+          "mannwhitney_p": 2.728269885377989e-13,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.5232840193360438e-12
+        },
+        {
+          "feature": "isoelectric_point",
+          "auroc": 0.3519185360094451,
+          "abs_auroc": 0.6480814639905549,
+          "direction": "-",
+          "mean_pos": 5.945749577247735,
+          "mean_neg": 7.452704865282232,
+          "mannwhitney_p": 3.6378693754731566e-13,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.9498979852536118e-12
+        },
+        {
+          "feature": "aa_frac_K",
+          "auroc": 0.3531047956372632,
+          "abs_auroc": 0.6468952043627367,
+          "direction": "-",
+          "mean_pos": 0.01731629140207404,
+          "mean_neg": 0.04971413157895406,
+          "mannwhitney_p": 1.9007429804838313e-15,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.2128550446896828e-14
+        },
+        {
+          "feature": "kd_nterm_7mer",
+          "auroc": 0.6467532467532466,
+          "abs_auroc": 0.6467532467532466,
+          "direction": "+",
+          "mean_pos": 0.46573902288188,
+          "mean_neg": -0.16768089053803342,
+          "mannwhitney_p": 5.892025843702565e-13,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.03665947329286e-12
+        },
+        {
+          "feature": "net_charge_ph7",
+          "auroc": 0.3560465508517457,
+          "abs_auroc": 0.6439534491482544,
+          "direction": "-",
+          "mean_pos": -0.6281280613753423,
+          "mean_neg": 0.2009232675310691,
+          "mannwhitney_p": 1.5979351168306209e-12,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 7.930492802048266e-12
+        },
+        {
+          "feature": "length",
+          "auroc": 0.6408851970540281,
+          "abs_auroc": 0.6408851970540281,
+          "direction": "+",
+          "mean_pos": 14.852813852813853,
+          "mean_neg": 13.862337662337662,
+          "mannwhitney_p": 9.844288690133674e-15,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 5.996066747626874e-14
+        },
+        {
+          "feature": "net_charge_per_residue",
+          "auroc": 0.3600213639174678,
+          "abs_auroc": 0.6399786360825321,
+          "direction": "-",
+          "mean_pos": -0.042761909937261665,
+          "mean_neg": 0.01544027760570689,
+          "mannwhitney_p": 6.3996991973925064e-12,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.062713187323557e-11
+        },
+        {
+          "feature": "grantham_polarity_mean",
+          "auroc": 0.36402709844268283,
+          "abs_auroc": 0.6359729015573172,
+          "direction": "-",
+          "mean_pos": 7.967903090713241,
+          "mean_neg": 8.306290311442998,
+          "mannwhitney_p": 2.4924036161971938e-11,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.1516623605876689e-10
+        },
+        {
+          "feature": "aliphatic_index",
+          "auroc": 0.6351801877775904,
+          "abs_auroc": 0.6351801877775904,
+          "direction": "+",
+          "mean_pos": 107.0163446146016,
+          "mean_neg": 85.38467647543509,
+          "mannwhitney_p": 3.229523298890352e-11,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.4425204068376909e-10
+        }
+      ]
+    },
+    "pepsysco_batch_failure_15mers": {
+      "description": "PepSySco length-controlled 15-mer ambient commercial batch Fmoc-SPPS failures",
+      "n_samples": 1036,
+      "positive_rate": 0.19498069498069498,
+      "models": [
+        {
+          "model": "legacy_vaxrank_2016_rules",
+          "cv": "zero_shot",
+          "auroc": 0.585399007526652,
+          "pr_auc": 0.2593011541718246,
+          "n_features": 10
+        },
+        {
+          "model": "pepsysco_style_length_janin_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.7382025073010897,
+          "fold_auroc_mean": 0.7399582615550562,
+          "fold_auroc_std": 0.04306011220943115,
+          "pr_auc": 0.4346746707259974,
+          "n_features": 3
+        },
+        {
+          "model": "aa_composition_plus_length_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.7616876795593228,
+          "fold_auroc_mean": 0.764227574823905,
+          "fold_auroc_std": 0.04573246942072348,
+          "pr_auc": 0.47082744677777527,
+          "n_features": 21
+        },
+        {
+          "model": "all_features_logistic_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.7425445781988271,
+          "fold_auroc_mean": 0.7453061581802601,
+          "fold_auroc_std": 0.042291656120166186,
+          "pr_auc": 0.45449713627481486,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_random_forest",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.7460467269748559,
+          "fold_auroc_mean": 0.7492217592437811,
+          "fold_auroc_std": 0.04045002128137485,
+          "pr_auc": 0.4723203162517429,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_hist_gbdt",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.7177802312605361,
+          "fold_auroc_mean": 0.7181679954812679,
+          "fold_auroc_std": 0.02964228970334358,
+          "pr_auc": 0.44009177704116365,
+          "n_features": 133
+        }
+      ],
+      "top_features": [
+        {
+          "feature": "janin_mean",
+          "auroc": 0.7405085832324241,
+          "abs_auroc": 0.7405085832324241,
+          "direction": "+",
+          "mean_pos": 0.055610561056105616,
+          "mean_neg": -0.10701039168665068,
+          "mannwhitney_p": 2.424678079528097e-26,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.0796057531027841e-24
+        },
+        {
+          "feature": "janin_cterm_15mer",
+          "auroc": 0.7405085832324241,
+          "abs_auroc": 0.7405085832324241,
+          "direction": "+",
+          "mean_pos": 0.055610561056105616,
+          "mean_neg": -0.10701039168665068,
+          "mannwhitney_p": 2.424678079528097e-26,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.0796057531027841e-24
+        },
+        {
+          "feature": "janin_sum",
+          "auroc": 0.7404996794643492,
+          "abs_auroc": 0.7404996794643492,
+          "direction": "+",
+          "mean_pos": 0.8341584158415841,
+          "mean_neg": -1.60515587529976,
+          "mannwhitney_p": 2.4352009468483853e-26,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.0796057531027841e-24
+        },
+        {
+          "feature": "kd_hydrophobicity_mean",
+          "auroc": 0.7270609255170122,
+          "abs_auroc": 0.7270609255170122,
+          "direction": "+",
+          "mean_pos": 0.5747194719471947,
+          "mean_neg": -0.14587529976019187,
+          "mannwhitney_p": 1.179864408365526e-23,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.7406751432140207e-22
+        },
+        {
+          "feature": "kd_cterm_15mer",
+          "auroc": 0.7270609255170122,
+          "abs_auroc": 0.7270609255170122,
+          "direction": "+",
+          "mean_pos": 0.5747194719471947,
+          "mean_neg": -0.14587529976019187,
+          "mannwhitney_p": 1.179864408365526e-23,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.7406751432140207e-22
+        },
+        {
+          "feature": "kd_cterm_10mer",
+          "auroc": 0.7267492936343994,
+          "abs_auroc": 0.7267492936343994,
+          "direction": "+",
+          "mean_pos": 0.6437623762376237,
+          "mean_neg": -0.16862110311750603,
+          "mannwhitney_p": 1.3559283685806814e-23,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.7406751432140207e-22
+        },
+        {
+          "feature": "positive_fraction",
+          "auroc": 0.2790114443098986,
+          "abs_auroc": 0.7209885556901015,
+          "direction": "-",
+          "mean_pos": 0.06732673267326733,
+          "mean_neg": 0.13317346123101517,
+          "mannwhitney_p": 1.4424606016915897e-23,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.7406751432140207e-22
+        },
+        {
+          "feature": "kd_min_7mer",
+          "auroc": 0.7196292470973716,
+          "abs_auroc": 0.7196292470973716,
+          "direction": "+",
+          "mean_pos": -0.3606082036775107,
+          "mean_neg": -1.1924289140116477,
+          "mannwhitney_p": 3.0986104371280787e-22,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 5.151439851725431e-21
+        },
+        {
+          "feature": "eisenberg_hydrophobicity_mean",
+          "auroc": 0.7180918631431488,
+          "abs_auroc": 0.7180918631431488,
+          "direction": "+",
+          "mean_pos": 0.26670957095709574,
+          "mean_neg": 0.04305995203836931,
+          "mannwhitney_p": 6.015095030278345e-22,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 8.888973766966888e-21
+        },
+        {
+          "feature": "kd_max_7mer",
+          "auroc": 0.7038903530640834,
+          "abs_auroc": 0.7038903530640834,
+          "direction": "+",
+          "mean_pos": 1.6096888260254596,
+          "mean_neg": 0.8943645083932853,
+          "mannwhitney_p": 2.210576492629738e-19,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.9400667351975512e-18
+        },
+        {
+          "feature": "kd_max_5mer",
+          "auroc": 0.6965417764798063,
+          "abs_auroc": 0.6965417764798063,
+          "direction": "+",
+          "mean_pos": 2.1314851485148516,
+          "mean_neg": 1.4513669064748203,
+          "mannwhitney_p": 4.032289875288182e-18,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 4.875405031030257e-17
+        },
+        {
+          "feature": "boman_index",
+          "auroc": 0.3059868936533941,
+          "abs_auroc": 0.694013106346606,
+          "direction": "-",
+          "mean_pos": 0.3743003300330033,
+          "mean_neg": 1.447754596322942,
+          "mannwhitney_p": 1.0702529675975549e-17,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.18619703908729e-16
+        },
+        {
+          "feature": "kd_cterm_7mer",
+          "auroc": 0.6884779305268657,
+          "abs_auroc": 0.6884779305268657,
+          "direction": "+",
+          "mean_pos": 0.5989391796322489,
+          "mean_neg": -0.20087358684480985,
+          "mannwhitney_p": 8.665433556567307e-17,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 8.865405100180399e-16
+        },
+        {
+          "feature": "hydrophobic_fraction",
+          "auroc": 0.685008428900444,
+          "abs_auroc": 0.685008428900444,
+          "direction": "+",
+          "mean_pos": 0.5455445544554456,
+          "mean_neg": 0.4465227817745803,
+          "mannwhitney_p": 1.4290256298067784e-16,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.3575743483164396e-15
+        },
+        {
+          "feature": "janin_max_6mer",
+          "auroc": 0.6814498895932759,
+          "abs_auroc": 0.6814498895932759,
+          "direction": "+",
+          "mean_pos": 0.28638613861386136,
+          "mean_neg": 0.16984412470023977,
+          "mannwhitney_p": 1.1235319425265605e-15,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 9.961983223735505e-15
+        },
+        {
+          "feature": "bulky_fraction",
+          "auroc": 0.32947800175701025,
+          "abs_auroc": 0.6705219982429897,
+          "direction": "-",
+          "mean_pos": 0.16270627062706272,
+          "mean_neg": 0.232933653077538,
+          "mannwhitney_p": 2.1456804766670307e-14,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.6786794317453828e-13
+        },
+        {
+          "feature": "cf_turn_mean",
+          "auroc": 0.33313745043569104,
+          "abs_auroc": 0.666862549564309,
+          "direction": "-",
+          "mean_pos": 0.8964818481848186,
+          "mean_neg": 0.9628489208633093,
+          "mannwhitney_p": 1.7401764363965914e-13,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.2857970335597037e-12
+        },
+        {
+          "feature": "aa_frac_K",
+          "auroc": 0.3395006766863736,
+          "abs_auroc": 0.6604993233136264,
+          "direction": "-",
+          "mean_pos": 0.01485148514851485,
+          "mean_neg": 0.04844124700239808,
+          "mannwhitney_p": 1.943051493554167e-15,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.6151615540169014e-14
+        },
+        {
+          "feature": "grantham_polarity_mean",
+          "auroc": 0.34191953367998673,
+          "abs_auroc": 0.6580804663200133,
+          "direction": "-",
+          "mean_pos": 7.937095709570958,
+          "mean_neg": 8.339192645883294,
+          "mannwhitney_p": 2.9591799594867316e-12,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.0714259716407123e-11
+        },
+        {
+          "feature": "molecular_weight",
+          "auroc": 0.3430651518389249,
+          "abs_auroc": 0.6569348481610751,
+          "direction": "-",
+          "mean_pos": 1624.9228712871286,
+          "mean_neg": 1698.1813309352517,
+          "mannwhitney_p": 4.2379674650038835e-12,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.8182483642275824e-11
+        },
+        {
+          "feature": "net_charge_ph55",
+          "auroc": 0.34499430158843225,
+          "abs_auroc": 0.6550056984115677,
+          "direction": "-",
+          "mean_pos": -0.4223406491034262,
+          "mean_neg": 0.4987884278287159,
+          "mannwhitney_p": 7.698038402690744e-12,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 4.7707433580139375e-11
+        },
+        {
+          "feature": "aggrescan_a3v_mean",
+          "auroc": 0.654786072132393,
+          "abs_auroc": 0.654786072132393,
+          "direction": "+",
+          "mean_pos": 0.20762805280528052,
+          "mean_neg": 0.024143245403677047,
+          "mannwhitney_p": 8.25015768679102e-12,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 4.7707433580139375e-11
+        },
+        {
+          "feature": "aggrescan_a3v_cterm_15mer",
+          "auroc": 0.654786072132393,
+          "abs_auroc": 0.654786072132393,
+          "direction": "+",
+          "mean_pos": 0.20762805280528052,
+          "mean_neg": 0.024143245403677047,
+          "mannwhitney_p": 8.25015768679102e-12,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 4.7707433580139375e-11
+        },
+        {
+          "feature": "hplc_retention_guo_sum",
+          "auroc": 0.6542666856613718,
+          "abs_auroc": 0.6542666856613718,
+          "direction": "+",
+          "mean_pos": 45.79554455445545,
+          "mean_neg": 38.15515587529976,
+          "mannwhitney_p": 9.676143120235094e-12,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 5.16178202062672e-11
+        },
+        {
+          "feature": "hplc_retention_guo_mean",
+          "auroc": 0.6542577818932973,
+          "abs_auroc": 0.6542577818932973,
+          "direction": "+",
+          "mean_pos": 3.053036303630363,
+          "mean_neg": 2.543677058353317,
+          "mannwhitney_p": 9.702597783132932e-12,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 5.16178202062672e-11
+        },
+        {
+          "feature": "isoelectric_point",
+          "auroc": 0.3462467649642662,
+          "abs_auroc": 0.6537532350357338,
+          "direction": "-",
+          "mean_pos": 5.928257263532959,
+          "mean_neg": 7.497126275258099,
+          "mannwhitney_p": 1.1305922124891505e-11,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 5.783414010040655e-11
+        },
+        {
+          "feature": "hopp_woods_max_6mer",
+          "auroc": 0.3473448963601396,
+          "abs_auroc": 0.6526551036398605,
+          "direction": "-",
+          "mean_pos": 0.29150165016501656,
+          "mean_neg": 0.6682454036770584,
+          "mannwhitney_p": 1.582312770338048e-11,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 7.794355498331866e-11
+        },
+        {
+          "feature": "hopp_woods_mean",
+          "auroc": 0.3480423581926538,
+          "abs_auroc": 0.6519576418073463,
+          "direction": "-",
+          "mean_pos": -0.37574257425742574,
+          "mean_neg": -0.10687450039968024,
+          "mannwhitney_p": 1.9554900831183996e-11,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 9.288577894812398e-11
+        },
+        {
+          "feature": "kd_cterm_5mer",
+          "auroc": 0.6517944060593109,
+          "abs_auroc": 0.6517944060593109,
+          "direction": "+",
+          "mean_pos": 0.5577227722772277,
+          "mean_neg": -0.19916067146282976,
+          "mannwhitney_p": 2.054450168196291e-11,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 9.422133530003679e-11
+        },
+        {
+          "feature": "aggrescan_a3v_max_7mer",
+          "auroc": 0.6446120331457607,
+          "abs_auroc": 0.6446120331457607,
+          "direction": "+",
+          "mean_pos": 0.6091421499292786,
+          "mean_neg": 0.41391880781089413,
+          "mannwhitney_p": 1.7148590729200615e-10,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 7.602541889945606e-10
+        }
+      ]
+    },
+    "jpt_spot_tryptic_unrecovered": {
+      "description": "JPT SPOT cellulose tryptic peptides unrecovered in CRG ProteomeTools LC-MS (full N=124,955, stratified eval N=10,000)",
+      "n_samples": 10000,
+      "n_total_corpus": 124955,
+      "positive_rate": 0.1963346804849746,
+      "models": [
+        {
+          "model": "legacy_vaxrank_2016_rules",
+          "cv": "zero_shot",
+          "auroc": 0.5843305836334766,
+          "pr_auc": 0.2949508565876355,
+          "n_features": 10
+        },
+        {
+          "model": "pepsysco_style_length_janin_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.6023831703993077,
+          "fold_auroc_mean": 0.602158954323763,
+          "fold_auroc_std": 0.010010091338443909,
+          "pr_auc": 0.31182805653668483,
+          "n_features": 3
+        },
+        {
+          "model": "aa_composition_plus_length_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.7116776072153809,
+          "fold_auroc_mean": 0.7117307556378711,
+          "fold_auroc_std": 0.014595748763365763,
+          "pr_auc": 0.44329960341517594,
+          "n_features": 21
+        },
+        {
+          "model": "all_features_logistic_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.7850009295393927,
+          "fold_auroc_mean": 0.7853005173007238,
+          "fold_auroc_std": 0.018456840749663576,
+          "pr_auc": 0.5438685168657738,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_random_forest",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.8131113036744029,
+          "fold_auroc_mean": 0.8135556661345351,
+          "fold_auroc_std": 0.008354003198963483,
+          "pr_auc": 0.5595054638274236,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_hist_gbdt",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.8266491115878922,
+          "fold_auroc_mean": 0.8270347683151631,
+          "fold_auroc_std": 0.012324746380408981,
+          "pr_auc": 0.5999159904186653,
+          "n_features": 133
+        }
+      ],
+      "top_features": [
+        {
+          "feature": "oxidation_prone_count",
+          "auroc": 0.6733838802466763,
+          "abs_auroc": 0.6733838802466763,
+          "direction": "+",
+          "mean_pos": 1.4691798267957208,
+          "mean_neg": 0.7125793206420306,
+          "mannwhitney_p": 7.000696711740487e-145,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.103642208871616e-143
+        },
+        {
+          "feature": "methionine_count",
+          "auroc": 0.6468061844128826,
+          "abs_auroc": 0.6468061844128826,
+          "direction": "+",
+          "mean_pos": 0.5022924095771778,
+          "mean_neg": 0.13189000870971757,
+          "mannwhitney_p": 2.1900254038357948e-202,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.912733787101607e-200
+        },
+        {
+          "feature": "aa_frac_M",
+          "auroc": 0.6401652862388681,
+          "abs_auroc": 0.6401652862388681,
+          "direction": "+",
+          "mean_pos": 0.03311683203984863,
+          "mean_neg": 0.01036957924178884,
+          "mannwhitney_p": 4.0720890953485885e-183,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.7079392484068114e-181
+        },
+        {
+          "feature": "unique_aa_count",
+          "auroc": 0.6067317857659217,
+          "abs_auroc": 0.6067317857659217,
+          "direction": "+",
+          "mean_pos": 9.897096281202241,
+          "mean_neg": 8.937290033594625,
+          "mannwhitney_p": 1.1976423672142437e-49,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.98216087098736e-48
+        },
+        {
+          "feature": "shannon_entropy",
+          "auroc": 0.6030349572098124,
+          "abs_auroc": 0.6030349572098124,
+          "direction": "+",
+          "mean_pos": 3.0923073053023935,
+          "mean_neg": 2.9699899955830276,
+          "mannwhitney_p": 1.2723998617468998e-45,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.384583632246753e-44
+        },
+        {
+          "feature": "length",
+          "auroc": 0.5914234794488126,
+          "abs_auroc": 0.5914234794488126,
+          "direction": "+",
+          "mean_pos": 15.848191543555782,
+          "mean_neg": 13.580813736468832,
+          "mannwhitney_p": 1.822849691479585e-36,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.0304876120848105e-35
+        },
+        {
+          "feature": "molecular_weight",
+          "auroc": 0.59103420115486,
+          "abs_auroc": 0.59103420115486,
+          "direction": "+",
+          "mean_pos": 1751.576151299032,
+          "mean_neg": 1512.413976608187,
+          "mannwhitney_p": 5.443702614510116e-36,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 8.044582752553838e-35
+        },
+        {
+          "feature": "legacy_vaxrank_2016_score",
+          "auroc": 0.5843305836334766,
+          "abs_auroc": 0.5843305836334766,
+          "direction": "+",
+          "mean_pos": 1.2196273924750747,
+          "mean_neg": 0.6668808546188166,
+          "mannwhitney_p": 1.4114099255206945e-32,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.7065229099477488e-31
+        },
+        {
+          "feature": "max_uncharged_run",
+          "auroc": 0.5775410162030157,
+          "abs_auroc": 0.5775410162030157,
+          "direction": "+",
+          "mean_pos": 8.19460010188487,
+          "mean_neg": 7.016797312430011,
+          "mannwhitney_p": 8.414682010634187e-27,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 9.326272561786223e-26
+        },
+        {
+          "feature": "hplc_retention_guo_sum",
+          "auroc": 0.5685091449498946,
+          "abs_auroc": 0.5685091449498946,
+          "direction": "+",
+          "mean_pos": 34.91349974528783,
+          "mean_neg": 30.590805026751273,
+          "mannwhitney_p": 4.2621035004378736e-21,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 4.04899832541598e-20
+        },
+        {
+          "feature": "cysteine_count",
+          "auroc": 0.5652766740884032,
+          "abs_auroc": 0.5652766740884032,
+          "direction": "+",
+          "mean_pos": 0.41110545084055017,
+          "mean_neg": 0.1856414084857534,
+          "mannwhitney_p": 1.2709910614266024e-40,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.8173635194956354e-39
+        },
+        {
+          "feature": "janin_mean",
+          "auroc": 0.5647957729378345,
+          "abs_auroc": 0.5647957729378345,
+          "direction": "+",
+          "mean_pos": -0.1270740566824583,
+          "mean_neg": -0.16057404432151606,
+          "mannwhitney_p": 4.875824801195064e-19,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.8146158738761385e-18
+        },
+        {
+          "feature": "internal_cysteine_count",
+          "auroc": 0.5645300317919586,
+          "abs_auroc": 0.5645300317919586,
+          "direction": "+",
+          "mean_pos": 0.4095771777890983,
+          "mean_neg": 0.1856414084857534,
+          "mannwhitney_p": 8.708253587809177e-40,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.6545681816837435e-38
+        },
+        {
+          "feature": "charged_fraction_fcr",
+          "auroc": 0.436378273663116,
+          "abs_auroc": 0.563621726336884,
+          "direction": "-",
+          "mean_pos": 0.22183192752351513,
+          "mean_neg": 0.24778070729067309,
+          "mannwhitney_p": 1.990323923243491e-18,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.4706282321743573e-17
+        },
+        {
+          "feature": "aliphatic_index",
+          "auroc": 0.43737446226637355,
+          "abs_auroc": 0.5626255377336264,
+          "direction": "-",
+          "mean_pos": 79.29182325236238,
+          "mean_neg": 87.72281453280382,
+          "mannwhitney_p": 6.895050880151046e-18,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 4.826535616105733e-17
+        },
+        {
+          "feature": "aa_frac_C",
+          "auroc": 0.5611599840295435,
+          "abs_auroc": 0.5611599840295435,
+          "direction": "+",
+          "mean_pos": 0.025865352239925428,
+          "mean_neg": 0.013526790154051184,
+          "mannwhitney_p": 1.2671144012192053e-35,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.6852621536215432e-34
+        },
+        {
+          "feature": "janin_max_6mer",
+          "auroc": 0.5610051030540044,
+          "abs_auroc": 0.5610051030540044,
+          "direction": "+",
+          "mean_pos": 0.16977415520461878,
+          "mean_neg": 0.13397411969640413,
+          "mannwhitney_p": 4.67649594678163e-17,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.8873746112580307e-16
+        },
+        {
+          "feature": "hydrophobic_moment_alpha",
+          "auroc": 0.4429457721360156,
+          "abs_auroc": 0.5570542278639844,
+          "direction": "-",
+          "mean_pos": 0.24682635638635564,
+          "mean_neg": 0.2730265420304746,
+          "mannwhitney_p": 4.163985295936599e-15,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.2152401774382707e-14
+        },
+        {
+          "feature": "janin_cterm_15mer",
+          "auroc": 0.5544846361685203,
+          "abs_auroc": 0.5544846361685203,
+          "direction": "+",
+          "mean_pos": -0.1387610394360267,
+          "mean_neg": -0.16861110962641385,
+          "mannwhitney_p": 6.559601186529904e-14,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.3554882992633735e-13
+        },
+        {
+          "feature": "charge_patterning_asymmetry",
+          "auroc": 0.44937293646533283,
+          "abs_auroc": 0.5506270635346672,
+          "direction": "-",
+          "mean_pos": 0.028922757404037304,
+          "mean_neg": 0.03439625113343157,
+          "mannwhitney_p": 3.2631734308448244e-12,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.4965588493184885e-11
+        },
+        {
+          "feature": "mean_residue_volume",
+          "auroc": 0.4494482060206644,
+          "abs_auroc": 0.5505517939793356,
+          "direction": "-",
+          "mean_pos": 131.43179926458473,
+          "mean_neg": 133.25292019525156,
+          "mannwhitney_p": 3.5195329486703768e-12,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.5603262739105338e-11
+        },
+        {
+          "feature": "hydrophobic_moment_beta",
+          "auroc": 0.44966247863691566,
+          "abs_auroc": 0.5503375213630843,
+          "direction": "-",
+          "mean_pos": 0.23229483369271262,
+          "mean_neg": 0.254121220743889,
+          "mannwhitney_p": 4.3363332630455634e-12,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.8604268515647092e-11
+        },
+        {
+          "feature": "aa_frac_L",
+          "auroc": 0.450220455812144,
+          "abs_auroc": 0.549779544187856,
+          "direction": "-",
+          "mean_pos": 0.09691105930181419,
+          "mean_neg": 0.1132672527165046,
+          "mannwhitney_p": 5.436593741027404e-12,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.259584273614515e-11
+        },
+        {
+          "feature": "cf_turn_mean",
+          "auroc": 0.547720010691763,
+          "abs_auroc": 0.547720010691763,
+          "direction": "+",
+          "mean_pos": 0.9938646880067928,
+          "mean_neg": 0.9757368286222655,
+          "mannwhitney_p": 5.181352991095857e-11,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.0882422661083303e-10
+        },
+        {
+          "feature": "histidine_count",
+          "auroc": 0.546725501788056,
+          "abs_auroc": 0.546725501788056,
+          "direction": "+",
+          "mean_pos": 0.42689760570555274,
+          "mean_neg": 0.28766952843100657,
+          "mannwhitney_p": 4.7761083795245623e-17,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.8873746112580307e-16
+        },
+        {
+          "feature": "tiny_fraction",
+          "auroc": 0.5463491223189538,
+          "abs_auroc": 0.5463491223189538,
+          "direction": "+",
+          "mean_pos": 0.2522338171044825,
+          "mean_neg": 0.23158215612776645,
+          "mannwhitney_p": 1.7680185911786661e-10,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 6.531846461854516e-10
+        },
+        {
+          "feature": "aa_frac_K",
+          "auroc": 0.45530633251167496,
+          "abs_auroc": 0.544693667488325,
+          "direction": "-",
+          "mean_pos": 0.044414943887012524,
+          "mean_neg": 0.05174745892666578,
+          "mannwhitney_p": 8.906527526729437e-11,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.4840240031029855e-10
+        },
+        {
+          "feature": "cf_alpha_mean",
+          "auroc": 0.4554328170570764,
+          "abs_auroc": 0.5445671829429236,
+          "direction": "-",
+          "mean_pos": 1.0132855297855063,
+          "mean_neg": 1.028833911629951,
+          "mannwhitney_p": 8.686683443940324e-10,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.0403392053791138e-09
+        },
+        {
+          "feature": "internal_histidine_count",
+          "auroc": 0.5441448177370696,
+          "abs_auroc": 0.5441448177370696,
+          "direction": "+",
+          "mean_pos": 0.4202750891492613,
+          "mean_neg": 0.28766952843100657,
+          "mannwhitney_p": 2.0394827978999375e-15,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.1793530961769203e-14
+        },
+        {
+          "feature": "deamidation_hazard_sum",
+          "auroc": 0.542571858339084,
+          "abs_auroc": 0.542571858339084,
+          "direction": "+",
+          "mean_pos": 0.054101867566605184,
+          "mean_neg": 0.021222480193653966,
+          "mannwhitney_p": 2.6355631568494617e-09,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 8.987946150281497e-09
+        }
+      ]
+    },
+    "jpt_spot_hla2_unrecovered": {
+      "description": "JPT SPOT cellulose non-tryptic HLA Class II peptides (10-25 aa) unrecovered in ProteomeTools (full N=73,464, eval N=10,000)",
+      "n_samples": 10000,
+      "n_total_corpus": 73464,
+      "positive_rate": 0.09495807470325601,
+      "models": [
+        {
+          "model": "legacy_vaxrank_2016_rules",
+          "cv": "zero_shot",
+          "auroc": 0.5975094504216342,
+          "pr_auc": 0.17545257813448256,
+          "n_features": 10
+        },
+        {
+          "model": "pepsysco_style_length_janin_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.649043384704856,
+          "fold_auroc_mean": 0.6505475428903751,
+          "fold_auroc_std": 0.03290885979904468,
+          "pr_auc": 0.1654976296914503,
+          "n_features": 3
+        },
+        {
+          "model": "aa_composition_plus_length_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.6916725792381506,
+          "fold_auroc_mean": 0.6917824949113115,
+          "fold_auroc_std": 0.009145403671398853,
+          "pr_auc": 0.21171915958934517,
+          "n_features": 21
+        },
+        {
+          "model": "all_features_logistic_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.8206668217505089,
+          "fold_auroc_mean": 0.821310846176214,
+          "fold_auroc_std": 0.018123815349811695,
+          "pr_auc": 0.397136350432302,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_random_forest",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.8208144227973247,
+          "fold_auroc_mean": 0.8220145391102065,
+          "fold_auroc_std": 0.022376224998205282,
+          "pr_auc": 0.4433927842156715,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_hist_gbdt",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.854156906077348,
+          "fold_auroc_mean": 0.854790927595231,
+          "fold_auroc_std": 0.022329686660661187,
+          "pr_auc": 0.4931266319831575,
+          "n_features": 133
+        }
+      ],
+      "top_features": [
+        {
+          "feature": "hplc_retention_guo_sum",
+          "auroc": 0.6226535620820006,
+          "abs_auroc": 0.6226535620820006,
+          "direction": "+",
+          "mean_pos": 39.08852631578947,
+          "mean_neg": 33.094198895027624,
+          "mannwhitney_p": 1.270566782870164e-35,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 8.512797445230098e-34
+        },
+        {
+          "feature": "kd_cterm_7mer",
+          "auroc": 0.6158131433556266,
+          "abs_auroc": 0.6158131433556266,
+          "direction": "+",
+          "mean_pos": 0.1709473684210526,
+          "mean_neg": -0.3112644041041831,
+          "mannwhitney_p": 6.062225485759029e-32,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.7077940503056995e-30
+        },
+        {
+          "feature": "kd_cterm_5mer",
+          "auroc": 0.6145559755742949,
+          "abs_auroc": 0.6145559755742949,
+          "direction": "+",
+          "mean_pos": 0.1680842105263158,
+          "mean_neg": -0.38987403314917135,
+          "mannwhitney_p": 2.7284916432673775e-31,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 9.140447004945714e-30
+        },
+        {
+          "feature": "kd_cterm_10mer",
+          "auroc": 0.6098292526897353,
+          "abs_auroc": 0.6098292526897353,
+          "direction": "+",
+          "mean_pos": 0.23257894736842105,
+          "mean_neg": -0.1792033149171271,
+          "mannwhitney_p": 6.76108104953819e-29,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.811969721276235e-27
+        },
+        {
+          "feature": "length",
+          "auroc": 0.600961558592614,
+          "abs_auroc": 0.600961558592614,
+          "direction": "+",
+          "mean_pos": 15.33157894736842,
+          "mean_neg": 14.50110497237569,
+          "mannwhitney_p": 2.4004119244095924e-25,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 4.595074255298363e-24
+        },
+        {
+          "feature": "wimley_white_interface_mean",
+          "auroc": 0.39916894446059903,
+          "abs_auroc": 0.600831055539401,
+          "direction": "-",
+          "mean_pos": 0.16752853683618552,
+          "mean_neg": 0.24573150105533784,
+          "mannwhitney_p": 1.2967419108281705e-24,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.1720427006371856e-23
+        },
+        {
+          "feature": "legacy_vaxrank_2016_score",
+          "auroc": 0.5975094504216342,
+          "abs_auroc": 0.5975094504216342,
+          "direction": "+",
+          "mean_pos": 0.7174436090225563,
+          "mean_neg": 0.32967403314917126,
+          "mannwhitney_p": 1.8044144640434535e-25,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 4.029858969697046e-24
+        },
+        {
+          "feature": "janin_max_6mer",
+          "auroc": 0.5969093922651934,
+          "abs_auroc": 0.5969093922651934,
+          "direction": "+",
+          "mean_pos": 0.20792982456140346,
+          "mean_neg": 0.14996132596685083,
+          "mannwhitney_p": 7.279499377353592e-23,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.0493334194781047e-21
+        },
+        {
+          "feature": "janin_cterm_15mer",
+          "auroc": 0.5968475138121547,
+          "abs_auroc": 0.5968475138121547,
+          "direction": "+",
+          "mean_pos": -0.05650923287239076,
+          "mean_neg": -0.11901514949139258,
+          "mannwhitney_p": 7.830846414015707e-23,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.0493334194781047e-21
+        },
+        {
+          "feature": "distance_from_neutral_pi",
+          "auroc": 0.5966383250945042,
+          "abs_auroc": 0.5966383250945042,
+          "direction": "+",
+          "mean_pos": 3.003692155888206,
+          "mean_neg": 2.5834081566136184,
+          "mannwhitney_p": 9.627207731725801e-23,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.1727689418647794e-21
+        },
+        {
+          "feature": "janin_mean",
+          "auroc": 0.5963413201512067,
+          "abs_auroc": 0.5963413201512067,
+          "direction": "+",
+          "mean_pos": -0.05622372541183991,
+          "mean_neg": -0.11866094696852796,
+          "mannwhitney_p": 1.303811788984848e-22,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.4559231643664137e-21
+        },
+        {
+          "feature": "boman_index",
+          "auroc": 0.40626426286711254,
+          "abs_auroc": 0.5937357371328875,
+          "direction": "-",
+          "mean_pos": 0.9392324801546796,
+          "mean_neg": 1.4488469184559059,
+          "mannwhitney_p": 1.7234143045595438e-21,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.7764424370075297e-20
+        },
+        {
+          "feature": "hopp_woods_mean",
+          "auroc": 0.4065107880197732,
+          "abs_auroc": 0.5934892119802269,
+          "direction": "-",
+          "mean_pos": -0.13493604602303383,
+          "mean_neg": 0.030802261626079106,
+          "mannwhitney_p": 2.192191316621992e-21,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.0982402601953353e-20
+        },
+        {
+          "feature": "grantham_polarity_mean",
+          "auroc": 0.4070796743239314,
+          "abs_auroc": 0.5929203256760687,
+          "direction": "-",
+          "mean_pos": 8.25688762965816,
+          "mean_neg": 8.50982054281207,
+          "mannwhitney_p": 3.8108675130772254e-21,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.404374978348988e-20
+        },
+        {
+          "feature": "max_uncharged_run",
+          "auroc": 0.5916468740913057,
+          "abs_auroc": 0.5916468740913057,
+          "direction": "+",
+          "mean_pos": 8.029473684210526,
+          "mean_neg": 6.872817679558011,
+          "mannwhitney_p": 7.476473124241004e-21,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 6.261546241551841e-20
+        },
+        {
+          "feature": "wimley_white_octanol_mean",
+          "auroc": 0.4095553358534457,
+          "abs_auroc": 0.5904446641465543,
+          "direction": "-",
+          "mean_pos": 0.4622038701724038,
+          "mean_neg": 0.6070611594542927,
+          "mannwhitney_p": 4.0682130988157135e-20,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.1808346401441367e-19
+        },
+        {
+          "feature": "aggrescan_a3v_max_7mer",
+          "auroc": 0.5903926722884559,
+          "abs_auroc": 0.5903926722884559,
+          "direction": "+",
+          "mean_pos": 0.4460381954887218,
+          "mean_neg": 0.3320319494869771,
+          "mannwhitney_p": 4.272762949447348e-20,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.1808346401441367e-19
+        },
+        {
+          "feature": "janin_sum",
+          "auroc": 0.5898910148298924,
+          "abs_auroc": 0.5898910148298924,
+          "direction": "+",
+          "mean_pos": -1.0016842105263157,
+          "mean_neg": -1.8031712707182321,
+          "mannwhitney_p": 6.838444016300506e-20,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 4.822902622022462e-19
+        },
+        {
+          "feature": "eisenberg_hydrophobicity_mean",
+          "auroc": 0.589405350392556,
+          "abs_auroc": 0.589405350392556,
+          "direction": "+",
+          "mean_pos": 0.1317066106699008,
+          "mean_neg": 0.0433315755212885,
+          "mannwhitney_p": 1.0790142613632549e-19,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 7.229395551133808e-19
+        },
+        {
+          "feature": "hydrophobic_fraction",
+          "auroc": 0.5872570514684502,
+          "abs_auroc": 0.5872570514684502,
+          "direction": "+",
+          "mean_pos": 0.5079950979680078,
+          "mean_neg": 0.4590454302291437,
+          "mannwhitney_p": 7.396637159652697e-19,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 4.719758949492674e-18
+        },
+        {
+          "feature": "negative_fraction",
+          "auroc": 0.4158681011922071,
+          "abs_auroc": 0.5841318988077929,
+          "direction": "-",
+          "mean_pos": 0.09264181199747684,
+          "mean_neg": 0.11577667138741207,
+          "mannwhitney_p": 7.99339651562325e-18,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 4.657022317797894e-17
+        },
+        {
+          "feature": "aggrescan_a3v_max_5mer",
+          "auroc": 0.5833967432393138,
+          "abs_auroc": 0.5833967432393138,
+          "direction": "+",
+          "mean_pos": 0.6582781052631579,
+          "mean_neg": 0.552614541436464,
+          "mannwhitney_p": 2.445544539360579e-17,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.3654290344763232e-16
+        },
+        {
+          "feature": "kd_max_7mer",
+          "auroc": 0.5826961325966851,
+          "abs_auroc": 0.5826961325966851,
+          "direction": "+",
+          "mean_pos": 1.153639097744361,
+          "mean_neg": 0.8577758484609314,
+          "mannwhitney_p": 4.4927086690248324e-17,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.2297146727752874e-16
+        },
+        {
+          "feature": "aa_frac_E",
+          "auroc": 0.4209324803722012,
+          "abs_auroc": 0.5790675196277988,
+          "direction": "-",
+          "mean_pos": 0.043436580611379234,
+          "mean_neg": 0.06171746184535673,
+          "mannwhitney_p": 4.250432680142305e-17,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.1906076120733418e-16
+        },
+        {
+          "feature": "charged_fraction_fcr",
+          "auroc": 0.42171445187554524,
+          "abs_auroc": 0.5782855481244548,
+          "direction": "-",
+          "mean_pos": 0.19115304869254754,
+          "mean_neg": 0.22231521145519825,
+          "mannwhitney_p": 1.765189734130567e-15,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 8.447693727624856e-15
+        },
+        {
+          "feature": "kd_cterm_15mer",
+          "auroc": 0.5776875254434428,
+          "abs_auroc": 0.5776875254434428,
+          "direction": "+",
+          "mean_pos": 0.11937960986382037,
+          "mean_neg": -0.15055719565885312,
+          "mannwhitney_p": 3.009086008838588e-15,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.3904052592564511e-14
+        },
+        {
+          "feature": "kd_hydrophobicity_mean",
+          "auroc": 0.576558941552777,
+          "abs_auroc": 0.576558941552777,
+          "direction": "+",
+          "mean_pos": 0.11731385937308325,
+          "mean_neg": -0.15132236880621294,
+          "mannwhitney_p": 7.491296271428521e-15,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 3.3461123345714067e-14
+        },
+        {
+          "feature": "molecular_weight",
+          "auroc": 0.5745585926141319,
+          "abs_auroc": 0.5745585926141319,
+          "direction": "+",
+          "mean_pos": 1664.2327,
+          "mean_neg": 1585.9717198895028,
+          "mannwhitney_p": 3.654666313372111e-14,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 1.5797589870705256e-13
+        },
+        {
+          "feature": "polar_uncharged_fraction",
+          "auroc": 0.4261084617621402,
+          "abs_auroc": 0.5738915382378598,
+          "direction": "-",
+          "mean_pos": 0.16654969831716507,
+          "mean_neg": 0.19480742252171157,
+          "mannwhitney_p": 5.837444993361327e-14,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.2349075117440507e-13
+        },
+        {
+          "feature": "abs_net_charge_ph7",
+          "auroc": 0.5738500726955511,
+          "abs_auroc": 0.5738500726955511,
+          "direction": "+",
+          "mean_pos": 1.8319046038651388,
+          "mean_neg": 1.3740813420939926,
+          "mannwhitney_p": 6.330510122124452e-14,
+          "spearman_rho_continuous": NaN,
+          "fdr_q": 2.356356545457435e-13
+        }
+      ]
+    },
+    "jpt_crg_aqueous_21d_degradation": {
+      "description": "CRG 21-day monotonic aqueous signal loss at 4 C in 0.1% FA on JPT peptides (Cluster 2 vs 3; full N=93,219, eval N=10,000)",
+      "n_samples": 10000,
+      "n_total_corpus": 93219,
+      "positive_rate": 0.18285971743957777,
+      "models": [
+        {
+          "model": "legacy_vaxrank_2016_rules",
+          "cv": "zero_shot",
+          "auroc": 0.5543742123911132,
+          "pr_auc": 0.20760706731363812,
+          "n_features": 10
+        },
+        {
+          "model": "pepsysco_style_length_janin_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.611444420080645,
+          "fold_auroc_mean": 0.6115381638288532,
+          "fold_auroc_std": 0.016316969126643006,
+          "pr_auc": 0.22638177585718167,
+          "n_features": 3
+        },
+        {
+          "model": "aa_composition_plus_length_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.6328691215428766,
+          "fold_auroc_mean": 0.6332506785484174,
+          "fold_auroc_std": 0.013929788107071975,
+          "pr_auc": 0.2636364751211893,
+          "n_features": 21
+        },
+        {
+          "model": "all_features_logistic_l2",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.6855039950794791,
+          "fold_auroc_mean": 0.6855883314471752,
+          "fold_auroc_std": 0.017384381865376556,
+          "pr_auc": 0.3471605150447491,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_random_forest",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.764167224108465,
+          "fold_auroc_mean": 0.7645144013638455,
+          "fold_auroc_std": 0.008626546530773407,
+          "pr_auc": 0.455298447652001,
+          "n_features": 133
+        },
+        {
+          "model": "all_features_hist_gbdt",
+          "cv": "StratifiedKFold(5)",
+          "auroc": 0.7811418036249363,
+          "fold_auroc_mean": 0.7812631653052635,
+          "fold_auroc_std": 0.008331914552928095,
+          "pr_auc": 0.48384873644151793,
+          "n_features": 133
+        }
+      ],
+      "top_features": [
+        {
+          "feature": "hplc_retention_guo_sum",
+          "auroc": 0.650026407250863,
+          "abs_auroc": 0.650026407250863,
+          "direction": "+",
+          "mean_pos": 36.42279934390377,
+          "mean_neg": 30.026018847142332,
+          "mannwhitney_p": 9.008060139244481e-90,
+          "spearman_rho_continuous": 0.25467836728241405,
+          "fdr_q": 1.1530316978232936e-87
+        },
+        {
+          "feature": "molecular_weight",
+          "auroc": 0.6316319988833543,
+          "abs_auroc": 0.6316319988833543,
+          "direction": "+",
+          "mean_pos": 1624.4921487151446,
+          "mean_neg": 1487.2641151633827,
+          "mannwhitney_p": 1.5326909310875593e-69,
+          "spearman_rho_continuous": 0.06034830858887087,
+          "fdr_q": 9.80922195896038e-68
+        },
+        {
+          "feature": "length",
+          "auroc": 0.6213484272312454,
+          "abs_auroc": 0.6213484272312454,
+          "direction": "+",
+          "mean_pos": 14.489338436303992,
+          "mean_neg": 13.338636641781912,
+          "mannwhitney_p": 9.392675365829212e-60,
+          "spearman_rho_continuous": 0.028780181389546248,
+          "fdr_q": 4.007541489420464e-58
+        },
+        {
+          "feature": "aggrescan_a3v_max_7mer",
+          "auroc": 0.6091646242003634,
+          "abs_auroc": 0.6091646242003634,
+          "direction": "+",
+          "mean_pos": 0.3774925408107475,
+          "mean_neg": 0.23684796405405878,
+          "mannwhitney_p": 2.1487572244901703e-48,
+          "spearman_rho_continuous": 0.21386707745427358,
+          "fdr_q": 6.876023118368545e-47
+        },
+        {
+          "feature": "aggrescan_a3v_max_5mer",
+          "auroc": 0.6024334684821615,
+          "abs_auroc": 0.6024334684821615,
+          "direction": "+",
+          "mean_pos": 0.6077394204483324,
+          "mean_neg": 0.46304151266674826,
+          "mannwhitney_p": 8.04609652668289e-43,
+          "spearman_rho_continuous": 0.20836091847740515,
+          "fdr_q": 2.0598007108308198e-41
+        },
+        {
+          "feature": "kd_max_7mer",
+          "auroc": 0.5950470328762076,
+          "abs_auroc": 0.5950470328762076,
+          "direction": "+",
+          "mean_pos": 0.8924392720456144,
+          "mean_neg": 0.5706907704949561,
+          "mannwhitney_p": 4.143812090027016e-37,
+          "spearman_rho_continuous": 0.17001205008735873,
+          "fdr_q": 8.8401324587243e-36
+        },
+        {
+          "feature": "unique_aa_count",
+          "auroc": 0.593607999968417,
+          "abs_auroc": 0.593607999968417,
+          "direction": "+",
+          "mean_pos": 9.4510661563696,
+          "mean_neg": 8.84910047729776,
+          "mannwhitney_p": 9.343991074472432e-37,
+          "spearman_rho_continuous": 0.031239132024885343,
+          "fdr_q": 1.7086155107606731e-35
+        },
+        {
+          "feature": "kd_max_5mer",
+          "auroc": 0.5885845332132823,
+          "abs_auroc": 0.5885845332132823,
+          "direction": "+",
+          "mean_pos": 1.4686604702022965,
+          "mean_neg": 1.1401566515726351,
+          "mannwhitney_p": 1.8545452459313606e-32,
+          "spearman_rho_continuous": 0.16797612789011512,
+          "fdr_q": 2.967272393490177e-31
+        },
+        {
+          "feature": "cf_beta_max_7mer",
+          "auroc": 0.5871183335910602,
+          "abs_auroc": 0.5871183335910602,
+          "direction": "+",
+          "mean_pos": 1.1146137623994377,
+          "mean_neg": 1.0762262006748606,
+          "mannwhitney_p": 1.9002565176668686e-31,
+          "spearman_rho_continuous": 0.16469717319259408,
+          "fdr_q": 2.7025870473484353e-30
+        },
+        {
+          "feature": "hplc_retention_guo_mean",
+          "auroc": 0.5829800935565438,
+          "abs_auroc": 0.5829800935565438,
+          "direction": "+",
+          "mean_pos": 2.57110621712986,
+          "mean_neg": 2.335036271577024,
+          "mannwhitney_p": 1.0983154981315409e-28,
+          "spearman_rho_continuous": 0.258077290471948,
+          "fdr_q": 1.4058438376083724e-27
+        },
+        {
+          "feature": "janin_max_6mer",
+          "auroc": 0.5816813104848328,
+          "abs_auroc": 0.5816813104848328,
+          "direction": "+",
+          "mean_pos": 0.18411700382722798,
+          "mean_neg": 0.13249092318361688,
+          "mannwhitney_p": 7.467673366530524e-28,
+          "spearman_rho_continuous": 0.1315777917129959,
+          "fdr_q": 8.689656281053701e-27
+        },
+        {
+          "feature": "shannon_entropy",
+          "auroc": 0.5773629069562113,
+          "abs_auroc": 0.5773629069562113,
+          "direction": "+",
+          "mean_pos": 3.048293818804701,
+          "mean_neg": 2.9603915038334283,
+          "mannwhitney_p": 3.7571358212129717e-25,
+          "spearman_rho_continuous": 0.025550902014156295,
+          "fdr_q": 3.6993337316558494e-24
+        },
+        {
+          "feature": "positive_fraction",
+          "auroc": 0.42552161597252924,
+          "abs_auroc": 0.5744783840274708,
+          "direction": "-",
+          "mean_pos": 0.1126222606830341,
+          "mean_neg": 0.12258247251442961,
+          "mannwhitney_p": 1.7082890662566387e-23,
+          "spearman_rho_continuous": -0.09057063532195817,
+          "fdr_q": 1.5618642891489268e-22
+        },
+        {
+          "feature": "eisenberg_hydrophobicity_mean",
+          "auroc": 0.5738028629300747,
+          "abs_auroc": 0.5738028629300747,
+          "direction": "+",
+          "mean_pos": 0.03676216374998159,
+          "mean_neg": -0.019543810092169343,
+          "mannwhitney_p": 4.93604211513535e-23,
+          "spearman_rho_continuous": 0.17585847114088124,
+          "fdr_q": 4.2120892715821656e-22
+        },
+        {
+          "feature": "hydrophobic_fraction",
+          "auroc": 0.5724223455192553,
+          "abs_auroc": 0.5724223455192553,
+          "direction": "+",
+          "mean_pos": 0.4438553162083222,
+          "mean_neg": 0.41133454443416106,
+          "mannwhitney_p": 2.8538144751467266e-22,
+          "spearman_rho_continuous": 0.20230041636291218,
+          "fdr_q": 2.2830515801173813e-21
+        },
+        {
+          "feature": "aggrescan_a3v_mean",
+          "auroc": 0.568020735563551,
+          "abs_auroc": 0.568020735563551,
+          "direction": "+",
+          "mean_pos": -0.029214361152959667,
+          "mean_neg": -0.09806858612419402,
+          "mannwhitney_p": 8.340593235496282e-20,
+          "spearman_rho_continuous": 0.20181856428359574,
+          "fdr_q": 5.931088523019579e-19
+        },
+        {
+          "feature": "grantham_polarity_mean",
+          "auroc": 0.4326472578112501,
+          "abs_auroc": 0.5673527421887499,
+          "direction": "-",
+          "mean_pos": 8.474197642583345,
+          "mean_neg": 8.628844666298251,
+          "mannwhitney_p": 1.89444605039216e-19,
+          "spearman_rho_continuous": -0.1855219716851212,
+          "fdr_q": 1.2762583918431392e-18
+        },
+        {
+          "feature": "boman_index",
+          "auroc": 0.43444012713754704,
+          "abs_auroc": 0.5655598728624529,
+          "direction": "-",
+          "mean_pos": 1.4880830614608325,
+          "mean_neg": 1.7782380686992427,
+          "mannwhitney_p": 1.6475082504633552e-18,
+          "spearman_rho_continuous": -0.1605980778614194,
+          "fdr_q": 9.672872753803636e-18
+        },
+        {
+          "feature": "hopp_woods_mean",
+          "auroc": 0.43444778868632145,
+          "abs_auroc": 0.5655522113136786,
+          "direction": "-",
+          "mean_pos": 0.030467973276978894,
+          "mean_neg": 0.1331844619729626,
+          "mannwhitney_p": 1.6625250045599998e-18,
+          "spearman_rho_continuous": -0.1630634866512121,
+          "fdr_q": 9.672872753803636e-18
+        },
+        {
+          "feature": "janin_mean",
+          "auroc": 0.5649839184425791,
+          "abs_auroc": 0.5649839184425791,
+          "direction": "+",
+          "mean_pos": -0.12611485154730204,
+          "mean_neg": -0.1603770657870448,
+          "mannwhitney_p": 3.2598204578211788e-18,
+          "spearman_rho_continuous": 0.13009420026316001,
+          "fdr_q": 1.8141609504396124e-17
+        },
+        {
+          "feature": "kd_hydrophobicity_mean",
+          "auroc": 0.5617783799658462,
+          "abs_auroc": 0.5617783799658462,
+          "direction": "+",
+          "mean_pos": -0.21729133621221772,
+          "mean_neg": -0.3829455835852606,
+          "mannwhitney_p": 1.3090740028294805e-16,
+          "spearman_rho_continuous": 0.16447493747754027,
+          "fdr_q": 6.7024588944869405e-16
+        },
+        {
+          "feature": "wimley_white_octanol_mean",
+          "auroc": 0.4385806756736592,
+          "abs_auroc": 0.5614193243263408,
+          "direction": "-",
+          "mean_pos": 0.5900946807432271,
+          "mean_neg": 0.6812930945439886,
+          "mannwhitney_p": 1.957385624176643e-16,
+          "spearman_rho_continuous": -0.15973991633731222,
+          "fdr_q": 9.63635999594655e-16
+        },
+        {
+          "feature": "aggrescan_a3v_cterm_15mer",
+          "auroc": 0.5611191187492551,
+          "abs_auroc": 0.5611191187492551,
+          "direction": "+",
+          "mean_pos": -0.04106882360243487,
+          "mean_neg": -0.10507771779071498,
+          "mannwhitney_p": 2.7351951968799806e-16,
+          "spearman_rho_continuous": 0.19271898199343415,
+          "fdr_q": 1.2966851303727315e-15
+        },
+        {
+          "feature": "janin_cterm_15mer",
+          "auroc": 0.5607203167344486,
+          "abs_auroc": 0.5607203167344486,
+          "direction": "+",
+          "mean_pos": -0.13547045112107986,
+          "mean_neg": -0.16764534242596904,
+          "mannwhitney_p": 4.253659348666676e-16,
+          "spearman_rho_continuous": 0.12299069579035134,
+          "fdr_q": 1.877477229756326e-15
+        },
+        {
+          "feature": "max_uncharged_run",
+          "auroc": 0.5606363742633789,
+          "abs_auroc": 0.5606363742633789,
+          "direction": "+",
+          "mean_pos": 7.451066156369601,
+          "mean_neg": 6.8278056541427,
+          "mannwhitney_p": 3.2503098558755095e-16,
+          "spearman_rho_continuous": 0.04218178997498812,
+          "fdr_q": 1.4858559341145186e-15
+        },
+        {
+          "feature": "aromatic_count",
+          "auroc": 0.558464576109926,
+          "abs_auroc": 0.558464576109926,
+          "direction": "+",
+          "mean_pos": 1.107162383816293,
+          "mean_neg": 0.8881409864153714,
+          "mannwhitney_p": 8.822433144344348e-17,
+          "spearman_rho_continuous": 0.12762592812891235,
+          "fdr_q": 4.705297676983652e-16
+        },
+        {
+          "feature": "kd_cterm_15mer",
+          "auroc": 0.5552997877048402,
+          "abs_auroc": 0.5552997877048402,
+          "direction": "+",
+          "mean_pos": -0.2553995224142846,
+          "mean_neg": -0.408101506796281,
+          "mannwhitney_p": 1.3095436489737074e-13,
+          "spearman_rho_continuous": 0.156601556319878,
+          "fdr_q": 5.407147969955953e-13
+        },
+        {
+          "feature": "legacy_vaxrank_2016_score",
+          "auroc": 0.5543742123911132,
+          "abs_auroc": 0.5543742123911132,
+          "direction": "+",
+          "mean_pos": 0.801327813793642,
+          "mean_neg": 0.6455635785093623,
+          "mannwhitney_p": 7.229093740259418e-14,
+          "spearman_rho_continuous": 0.037202660276097546,
+          "fdr_q": 3.0844133291773516e-13
+        },
+        {
+          "feature": "wimley_white_interface_mean",
+          "auroc": 0.44837571485763,
+          "abs_auroc": 0.55162428514237,
+          "direction": "-",
+          "mean_pos": 0.2508786689746317,
+          "mean_neg": 0.29102959952772,
+          "mannwhitney_p": 4.744779892916652e-12,
+          "spearman_rho_continuous": -0.14361453432198087,
+          "fdr_q": 1.897911957166661e-11
+        },
+        {
+          "feature": "cf_beta_mean",
+          "auroc": 0.5477608571673855,
+          "abs_auroc": 0.5477608571673855,
+          "direction": "+",
+          "mean_pos": 0.9911229682091927,
+          "mean_neg": 0.9742355307239141,
+          "mannwhitney_p": 1.5985694426694682e-10,
+          "spearman_rho_continuous": 0.15406063072189422,
+          "fdr_q": 6.018143784167409e-10
+        }
+      ]
+    }
+  },
+  "cross_dataset_transfer": [
+    {
+      "train": "afps_on_resin_aggregation (n=534, excluded 27 >=10-aa Truex overlaps)",
+      "test": "truex_2020_batch_failure",
+      "model": "aa_composition_plus_length_l2",
+      "n_train": 534,
+      "auroc": 0.48529411764705876,
+      "pr_auc": 0.4066247178747179
+    },
+    {
+      "train": "afps_on_resin_aggregation (n=534, excluded 27 >=10-aa Truex overlaps)",
+      "test": "truex_2020_batch_below_95pct",
+      "model": "aa_composition_plus_length_l2",
+      "n_train": 534,
+      "auroc": 0.4368421052631579,
+      "pr_auc": 0.6290913313739401
+    },
+    {
+      "train": "afps_on_resin_aggregation (n=534, excluded 27 >=10-aa Truex overlaps)",
+      "test": "truex_2020_batch_failure",
+      "model": "all_features_logistic_l2",
+      "n_train": 534,
+      "auroc": 0.47549019607843135,
+      "pr_auc": 0.39886066731175424
+    },
+    {
+      "train": "afps_on_resin_aggregation (n=534, excluded 27 >=10-aa Truex overlaps)",
+      "test": "truex_2020_batch_below_95pct",
+      "model": "all_features_logistic_l2",
+      "n_train": 534,
+      "auroc": 0.38421052631578945,
+      "pr_auc": 0.5895082374902921
+    },
+    {
+      "train": "afps_on_resin_aggregation (n=534, excluded 27 >=10-aa Truex overlaps)",
+      "test": "truex_2020_batch_failure",
+      "model": "all_features_random_forest",
+      "n_train": 534,
+      "auroc": 0.5784313725490197,
+      "pr_auc": 0.5546860687621558
+    },
+    {
+      "train": "afps_on_resin_aggregation (n=534, excluded 27 >=10-aa Truex overlaps)",
+      "test": "truex_2020_batch_below_95pct",
+      "model": "all_features_random_forest",
+      "n_train": 534,
+      "auroc": 0.5842105263157894,
+      "pr_auc": 0.764887323594081
+    },
+    {
+      "train": "pepsysco_batch (n=1771)",
+      "test": "truex_2020_batch_failure",
+      "model": "aa_composition_plus_length_l2",
+      "n_train": 1771,
+      "auroc": 0.75,
+      "pr_auc": 0.7369164332399627
+    },
+    {
+      "train": "pepsysco_batch (n=1771)",
+      "test": "truex_2020_batch_below_95pct",
+      "model": "aa_composition_plus_length_l2",
+      "n_train": 1771,
+      "auroc": 0.5947368421052632,
+      "pr_auc": 0.7615762496621468
+    },
+    {
+      "train": "pepsysco_batch (n=1771)",
+      "test": "truex_2020_batch_failure",
+      "model": "all_features_logistic_l2",
+      "n_train": 1771,
+      "auroc": 0.7941176470588235,
+      "pr_auc": 0.7630407718643014
+    },
+    {
+      "train": "pepsysco_batch (n=1771)",
+      "test": "truex_2020_batch_below_95pct",
+      "model": "all_features_logistic_l2",
+      "n_train": 1771,
+      "auroc": 0.6473684210526315,
+      "pr_auc": 0.7916973648805161
+    },
+    {
+      "train": "pepsysco_batch (n=1771)",
+      "test": "truex_2020_batch_failure",
+      "model": "all_features_random_forest",
+      "n_train": 1771,
+      "auroc": 0.6666666666666667,
+      "pr_auc": 0.6929251907512778
+    },
+    {
+      "train": "pepsysco_batch (n=1771)",
+      "test": "truex_2020_batch_below_95pct",
+      "model": "all_features_random_forest",
+      "n_train": 1771,
+      "auroc": 0.6052631578947368,
+      "pr_auc": 0.7962157122182951
+    },
+    {
+      "train": "jpt_spot_tryptic_unrecovered (n=9999, excluded 1 >=10-aa Truex overlaps)",
+      "test": "truex_2020_batch_failure",
+      "model": "aa_composition_plus_length_l2",
+      "n_train": 9999,
+      "auroc": 0.5049019607843137,
+      "pr_auc": 0.444428839349505
+    },
+    {
+      "train": "jpt_spot_tryptic_unrecovered (n=9999, excluded 1 >=10-aa Truex overlaps)",
+      "test": "truex_2020_batch_below_95pct",
+      "model": "aa_composition_plus_length_l2",
+      "n_train": 9999,
+      "auroc": 0.8157894736842105,
+      "pr_auc": 0.8921950503464269
+    },
+    {
+      "train": "jpt_spot_tryptic_unrecovered (n=9999, excluded 1 >=10-aa Truex overlaps)",
+      "test": "truex_2020_batch_failure",
+      "model": "all_features_logistic_l2",
+      "n_train": 9999,
+      "auroc": 0.5343137254901961,
+      "pr_auc": 0.5087469073324337
+    },
+    {
+      "train": "jpt_spot_tryptic_unrecovered (n=9999, excluded 1 >=10-aa Truex overlaps)",
+      "test": "truex_2020_batch_below_95pct",
+      "model": "all_features_logistic_l2",
+      "n_train": 9999,
+      "auroc": 0.763157894736842,
+      "pr_auc": 0.861957769838656
+    },
+    {
+      "train": "jpt_spot_tryptic_unrecovered (n=9999, excluded 1 >=10-aa Truex overlaps)",
+      "test": "truex_2020_batch_failure",
+      "model": "all_features_random_forest",
+      "n_train": 9999,
+      "auroc": 0.5637254901960784,
+      "pr_auc": 0.45760346930045076
+    },
+    {
+      "train": "jpt_spot_tryptic_unrecovered (n=9999, excluded 1 >=10-aa Truex overlaps)",
+      "test": "truex_2020_batch_below_95pct",
+      "model": "all_features_random_forest",
+      "n_train": 9999,
+      "auroc": 0.8473684210526317,
+      "pr_auc": 0.905887787792627
+    },
+    {
+      "train": "jpt_spot_hla2_unrecovered (n=10000)",
+      "test": "truex_2020_batch_failure",
+      "model": "aa_composition_plus_length_l2",
+      "n_train": 10000,
+      "auroc": 0.5637254901960784,
+      "pr_auc": 0.6378075091843208
+    },
+    {
+      "train": "jpt_spot_hla2_unrecovered (n=10000)",
+      "test": "truex_2020_batch_below_95pct",
+      "model": "aa_composition_plus_length_l2",
+      "n_train": 10000,
+      "auroc": 0.6105263157894737,
+      "pr_auc": 0.7880972523535452
+    },
+    {
+      "train": "jpt_spot_hla2_unrecovered (n=10000)",
+      "test": "truex_2020_batch_failure",
+      "model": "all_features_logistic_l2",
+      "n_train": 10000,
+      "auroc": 0.6911764705882353,
+      "pr_auc": 0.6995141633728591
+    },
+    {
+      "train": "jpt_spot_hla2_unrecovered (n=10000)",
+      "test": "truex_2020_batch_below_95pct",
+      "model": "all_features_logistic_l2",
+      "n_train": 10000,
+      "auroc": 0.631578947368421,
+      "pr_auc": 0.8177558101699975
+    },
+    {
+      "train": "jpt_spot_hla2_unrecovered (n=10000)",
+      "test": "truex_2020_batch_failure",
+      "model": "all_features_random_forest",
+      "n_train": 10000,
+      "auroc": 0.588235294117647,
+      "pr_auc": 0.5601832464684128
+    },
+    {
+      "train": "jpt_spot_hla2_unrecovered (n=10000)",
+      "test": "truex_2020_batch_below_95pct",
+      "model": "all_features_random_forest",
+      "n_train": 10000,
+      "auroc": 0.5578947368421052,
+      "pr_auc": 0.76045245194467
+    },
+    {
+      "train": "jpt_crg_aqueous_21d_degradation (n=10000)",
+      "test": "truex_2020_batch_failure",
+      "model": "aa_composition_plus_length_l2",
+      "n_train": 10000,
+      "auroc": 0.6666666666666666,
+      "pr_auc": 0.6389710387078809
+    },
+    {
+      "train": "jpt_crg_aqueous_21d_degradation (n=10000)",
+      "test": "truex_2020_batch_below_95pct",
+      "model": "aa_composition_plus_length_l2",
+      "n_train": 10000,
+      "auroc": 0.6526315789473683,
+      "pr_auc": 0.778702570129163
+    },
+    {
+      "train": "jpt_crg_aqueous_21d_degradation (n=10000)",
+      "test": "truex_2020_batch_failure",
+      "model": "all_features_logistic_l2",
+      "n_train": 10000,
+      "auroc": 0.676470588235294,
+      "pr_auc": 0.5961455412542369
+    },
+    {
+      "train": "jpt_crg_aqueous_21d_degradation (n=10000)",
+      "test": "truex_2020_batch_below_95pct",
+      "model": "all_features_logistic_l2",
+      "n_train": 10000,
+      "auroc": 0.5684210526315789,
+      "pr_auc": 0.7894691171289634
+    },
+    {
+      "train": "jpt_crg_aqueous_21d_degradation (n=10000)",
+      "test": "truex_2020_batch_failure",
+      "model": "all_features_random_forest",
+      "n_train": 10000,
+      "auroc": 0.6715686274509804,
+      "pr_auc": 0.5894001964574216
+    },
+    {
+      "train": "jpt_crg_aqueous_21d_degradation (n=10000)",
+      "test": "truex_2020_batch_below_95pct",
+      "model": "all_features_random_forest",
+      "n_train": 10000,
+      "auroc": 0.5999999999999999,
+      "pr_auc": 0.782961950778615
+    }
+  ],
+  "clinical_slp_comparison": [
+    {
+      "feature": "length",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": 22.527859237536656,
+      "failed_mean": 24.833333333333332,
+      "delta": 2.3054740957966757
+    },
+    {
+      "feature": "kd_hydrophobicity_mean",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": -0.5177680330851957,
+      "failed_mean": -0.09395014832327431,
+      "delta": 0.4238178847619214
+    },
+    {
+      "feature": "kd_max_7mer",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": 0.9087557603686637,
+      "failed_mean": 1.8857142857142855,
+      "delta": 0.9769585253456218
+    },
+    {
+      "feature": "kd_cterm_7mer",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": -0.5058232090490156,
+      "failed_mean": 0.44642857142857145,
+      "delta": 0.952251780477587
+    },
+    {
+      "feature": "kd_cterm_15mer",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": -0.4777321603128056,
+      "failed_mean": 0.25333333333333335,
+      "delta": 0.7310654936461389
+    },
+    {
+      "feature": "janin_mean",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": -0.2031667069213306,
+      "failed_mean": -0.0999762650725919,
+      "delta": 0.1031904418487387
+    },
+    {
+      "feature": "janin_sum",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": -4.586803519061584,
+      "failed_mean": -2.6166666666666667,
+      "delta": 1.970136852394917
+    },
+    {
+      "feature": "wimley_white_octanol_mean",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": 0.6152444967063988,
+      "failed_mean": 0.5004006765847846,
+      "delta": -0.1148438201216142
+    },
+    {
+      "feature": "hplc_retention_guo_sum",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": 48.01524926686217,
+      "failed_mean": 72.21666666666665,
+      "delta": 24.201417399804484
+    },
+    {
+      "feature": "aggrescan_a3v_mean",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": -0.10390446261833615,
+      "failed_mean": 0.05780877011814604,
+      "delta": 0.1617132327364822
+    },
+    {
+      "feature": "aggrescan_a3v_max_7mer",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": 0.4353954754922498,
+      "failed_mean": 0.7279285714285715,
+      "delta": 0.2925330959363217
+    },
+    {
+      "feature": "cf_beta_mean",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": 0.9727978527437919,
+      "failed_mean": 1.025918822159433,
+      "delta": 0.05312096941564115
+    },
+    {
+      "feature": "cf_beta_cterm_15mer",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": 0.9797282502443793,
+      "failed_mean": 1.0499444444444443,
+      "delta": 0.07021619420006509
+    },
+    {
+      "feature": "charged_fraction_fcr",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": 0.24091196866353318,
+      "failed_mean": 0.25475188687707434,
+      "delta": 0.013839918213541164
+    },
+    {
+      "feature": "abs_net_charge_per_residue",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": 0.08972473143147763,
+      "failed_mean": 0.063867649203805,
+      "delta": -0.025857082227672634
+    },
+    {
+      "feature": "distance_from_neutral_pi",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": 2.8015658192970188,
+      "failed_mean": 2.247025658686956,
+      "delta": -0.5545401606100628
+    },
+    {
+      "feature": "boman_index",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": 1.939209828786947,
+      "failed_mean": 1.490797008386832,
+      "delta": -0.448412820400115
+    },
+    {
+      "feature": "max_uncharged_run",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": 8.052785923753666,
+      "failed_mean": 9.583333333333334,
+      "delta": 1.5305474095796683
+    },
+    {
+      "feature": "max_beta_branched_run",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": 1.466275659824047,
+      "failed_mean": 1.3333333333333333,
+      "delta": -0.1329423264907137
+    },
+    {
+      "feature": "aspartimide_cycle_exposure",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": 1.4991202346041057,
+      "failed_mean": 0.8958333333333334,
+      "delta": -0.6032869012707723
+    },
+    {
+      "feature": "cysteine_count",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": 0.16129032258064516,
+      "failed_mean": 0.3333333333333333,
+      "delta": 0.17204301075268816
+    },
+    {
+      "feature": "legacy_vaxrank_2016_score",
+      "n_manufactured": 341,
+      "n_failed": 12,
+      "manufactured_mean": 0.5325722664432341,
+      "failed_mean": 1.5154761904761902,
+      "delta": 0.9829039240329561
+    }
+  ],
+  "step_level_summary": {
+    "total_steps": 13792,
+    "aggregating_steps": 3999,
+    "aggregating_step_rate": 0.28995069605568446,
+    "median_onset_from_cterm": 7.0,
+    "onset_q25": 3.0,
+    "onset_q75": 11.0,
+    "by_coupling_agent": [
+      {
+        "coupling_agent": "HATU",
+        "n_steps": 10195,
+        "agg_rate": 0.3079941147621383,
+        "mean_af": 0.10619318084006867
+      },
+      {
+        "coupling_agent": "afps_standard",
+        "n_steps": 2807,
+        "agg_rate": 0.23583897399358747,
+        "mean_af": 0.1568752213570222
+      },
+      {
+        "coupling_agent": "PYAOP",
+        "n_steps": 790,
+        "agg_rate": 0.24936708860759493,
+        "mean_af": 0.07794823240379746
+      }
+    ]
+  }
+}

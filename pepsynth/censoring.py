@@ -250,6 +250,7 @@ def extract_dataset_peptide_sets(release: PepsynthRelease) -> dict[str, pd.DataF
     for sid in (
         "ai4aggregation_uzh",
         "peptimizer_afps",
+        "pepsysco_batch",
         "ott_2017_melanoma_neovax",
         "keskin_2019_gbm_neovax",
         "braun_2025_rcc_neovax",
@@ -258,6 +259,24 @@ def extract_dataset_peptide_sets(release: PepsynthRelease) -> dict[str, pd.DataF
         seqs = sorted(set(sub["sequence"].astype(str)))
         if seqs:
             sets[sid] = compute_feature_table(seqs)
+
+    # Large JPT ProteomeTools SPOT cohorts (deterministic 8,000-peptide sample for fast exact audit)
+    rng = np.random.default_rng(42)
+    for ds_key, sid, ep in (
+        ("jpt_proteometools_tryptic", "crg_2023_jpt_stability", "jpt_spot_tryptic_unrecovered"),
+        ("jpt_proteometools_hla2", "wilhelm_2021_jpt_hla", "jpt_spot_hla2_unrecovered"),
+    ):
+        sub = synth[
+            (synth["source_id"] == sid)
+            & (synth["endpoint_type"] == ep)
+            & (synth["sequence"].astype(str) != "")
+        ]
+        seqs = sorted(set(sub["sequence"].astype(str)))
+        if seqs:
+            if len(seqs) > 8000:
+                idx = rng.choice(len(seqs), size=8000, replace=False)
+                seqs = [seqs[int(i)] for i in sorted(idx)]
+            sets[ds_key] = compute_feature_table(seqs)
 
     # Truex 2020 IMPs (29 hard clinical 30-mers) and ASPs (48 peptides)
     truex_imp = synth[
@@ -386,7 +405,7 @@ def run_censoring_and_coverage_audit(
         set(
             synth[
                 synth["source_id"].isin(
-                    ["ai4aggregation_uzh", "peptimizer_afps", "truex_2020_neoantigens"]
+                    ["ai4aggregation_uzh", "peptimizer_afps", "pepsysco_batch", "truex_2020_neoantigens"]
                 )
                 & (synth["sequence"].astype(str) != "")
             ]["sequence"].astype(str)
@@ -413,6 +432,9 @@ def run_censoring_and_coverage_audit(
     coverage_targets = {
         "all_labeled_synthesis_union": labeled_synth_feats,
         "labeled_synthesis_slp_15_35aa": labeled_slp_feats,
+        "pepsysco_batch": dataset_sets.get("pepsysco_batch", pd.DataFrame()),
+        "jpt_proteometools_hla2": dataset_sets.get("jpt_proteometools_hla2", pd.DataFrame()),
+        "jpt_proteometools_tryptic": dataset_sets.get("jpt_proteometools_tryptic", pd.DataFrame()),
         "ai4aggregation_uzh": dataset_sets.get("ai4aggregation_uzh", pd.DataFrame()),
         "peptimizer_afps": dataset_sets.get("peptimizer_afps", pd.DataFrame()),
         "truex_2020_imps": dataset_sets.get("truex_2020_imps", pd.DataFrame()),
@@ -421,7 +443,9 @@ def run_censoring_and_coverage_audit(
     for ref_name, ref_df in coverage_targets.items():
         if len(ref_df) < 10:
             continue
-        X_ref = (ref_df[axes].to_numpy(dtype=float) - mu) / sd
+        # Cap OOD distance reference matrix at 3,000 points for O(N^2) memory safety on large JPT sets
+        ref_eval = ref_df.sample(n=3000, random_state=42) if len(ref_df) > 3000 else ref_df
+        X_ref = (ref_eval[axes].to_numpy(dtype=float) - mu) / sd
         # Internal 95th percentile nearest-neighbor distance within reference dataset
         d_self = cdist(X_ref, X_ref, metric="euclidean")
         np.fill_diagonal(d_self, np.inf)
@@ -432,8 +456,8 @@ def run_censoring_and_coverage_audit(
         nn_human = d_cross.min(axis=1)
         ood_frac = float(np.mean(nn_human > radius_95))
         # Axis-wise bounding-box extrapolation (outside 1st..99th percentile of ref)
-        lo = np.percentile(X_ref, 1, axis=0)
-        hi = np.percentile(X_ref, 99, axis=0)
+        lo = np.percentile((ref_df[axes].to_numpy(dtype=float) - mu) / sd, 1, axis=0)
+        hi = np.percentile((ref_df[axes].to_numpy(dtype=float) - mu) / sd, 99, axis=0)
         outside_any_axis = float(np.mean(np.any((X_human < lo) | (X_human > hi), axis=1)))
         ood_summary.append(
             {
@@ -451,18 +475,29 @@ def run_censoring_and_coverage_audit(
     batch_only_seqs = sorted(
         set(
             synth[
-                (synth["source_id"] == "truex_2020_neoantigens")
-                & (synth["endpoint_type"] == "commercial_batch_synthesis_failure")
+                (
+                    (synth["source_id"] == "truex_2020_neoantigens")
+                    & (synth["endpoint_type"] == "commercial_batch_synthesis_failure")
+                )
+                | (synth["source_id"] == "pepsysco_batch")
             ]["sequence"].astype(str)
         )
     )
     batch_only_feats = compute_feature_table(batch_only_seqs) if batch_only_seqs else pd.DataFrame()
+    batch_slp_20plus_feats = (
+        batch_only_feats[batch_only_feats["length"] >= 20].reset_index(drop=True)
+        if not batch_only_feats.empty
+        else pd.DataFrame()
+    )
 
     for hname, (label, fn) in CENSORING_HEURISTICS.items():
         human_rate = float(fn(human_slp).mean())
         n_labeled_all = int(fn(labeled_synth_feats).sum()) if not labeled_synth_feats.empty else 0
         n_labeled_slp = int(fn(labeled_slp_feats).sum()) if not labeled_slp_feats.empty else 0
         n_labeled_batch = int(fn(batch_only_feats).sum()) if not batch_only_feats.empty else 0
+        n_labeled_batch_20plus = (
+            int(fn(batch_slp_20plus_feats).sum()) if not batch_slp_20plus_feats.empty else 0
+        )
         n_clinical_surv = (
             int(fn(dataset_sets["clinical_gmp_survivors_all"]).sum())
             if "clinical_gmp_survivors_all" in dataset_sets
@@ -476,6 +511,7 @@ def run_censoring_and_coverage_audit(
                 "n_labeled_all_synthesis": n_labeled_all,
                 "n_labeled_slp_15_35aa": n_labeled_slp,
                 "n_labeled_batch_spps": n_labeled_batch,
+                "n_labeled_batch_20plus_aa": n_labeled_batch_20plus,
                 "n_clinical_gmp_survivors": n_clinical_surv,
             }
         )
