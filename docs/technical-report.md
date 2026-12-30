@@ -1,6 +1,6 @@
 # Empirical Audit of Open Peptide Synthesis, Solubility, and Stability Datasets: Predictive Features, JPT and Batch Process Chemistry, and Pre-Synthesis Censoring
 
-**Living Technical Report | pepsynth v0.3.0 | 2026-12-30**
+**Living Technical Report | pepsynth v0.4.0 | 2026-12-30**
 
 ---
 
@@ -8,7 +8,7 @@
 
 Personalized cancer vaccine pipelines such as Vaxrank (the OpenVax vaccine peptide selection tool) must convert tumor-specific mutations into 15 to 30 residue synthetic long peptides (SLPs) that can be manufactured reliably under Good Manufacturing Practice (GMP) solid-phase peptide synthesis (SPPS), purified to at least 95% reverse-phase high-performance liquid chromatography (RP-HPLC) purity, formulated in aqueous or emulsion vehicles, and stored without degradation. In clinical trials, manufacturing attrition remains substantial: commercial batch Fmoc-SPPS succeeded on only 400 of 598 clinical neoantigen peptides (67%) reported by Truex et al. (2020), only 68% of top-ranked Vaxrank peptides in the PGV001 Phase I trial (Saxena et al., 2025), and 20 of 24 candidate SLPs (83.3%) in the FRAME-001 lung cancer vaccine study (Oosting et al., 2022). Existing synthesis heuristics in Vaxrank were hand-tuned in 2016 and were never benchmarked against harmonized experimental data across modern synthesis processes or audited for survivorship bias.
 
-We assembled pepsynth v0.3.0, an open, checksummed harmonization of **13 publicly accessible experimental datasets** spanning **430,829 unique canonical peptides**, **433,367 synthesis and recovery records**, **13,792 step-level elongation UV traces**, **102,628 chemical and aqueous storage stability records** (including 101,903 21-day aqueous stability trajectories and all 685 verified Robinson pentapeptide deamidation half-times), and **3,244 solution amyloid and protected-intermediate organic solubility measurements**. Evaluating **133 sequence-intrinsic biophysical and chemical features** across **11 experimental benchmarks** and auditing **14 datasets** against 14,000 length-stratified peptides sampled from the uncensored Ensembl Release 115 human reference proteome (234,079 canonical proteins) yields six main findings:
+We assembled pepsynth v0.4.0, an open, checksummed harmonization of **13 publicly accessible experimental datasets** spanning **430,829 unique canonical peptides**, **433,367 synthesis and recovery records**, **13,792 step-level elongation UV traces**, **102,628 chemical and aqueous storage stability records** (including 101,903 21-day aqueous stability trajectories and all 685 verified Robinson pentapeptide deamidation half-times), and **3,244 solution amyloid and protected-intermediate organic solubility measurements**. Evaluating **134 sequence-intrinsic biophysical and chemical features** across **11 experimental benchmarks**, calibrating decision-centric portfolio yield curves and high-precision failure cliffs, and auditing **14 datasets** against 14,000 length-stratified peptides sampled from the uncensored Ensembl Release 115 human reference proteome (234,079 canonical proteins) yields seven main findings:
 
 1. **Legacy 2016 Vaxrank heuristics perform near or below chance across almost every experimental endpoint.** Evaluated without retuning, the legacy rule score achieves area under the receiver operating characteristic curve (AUROC) 0.601 on ambient commercial batch Fmoc-SPPS failure (PepSySco, 0.585 on length-controlled 15-mers), 0.598 on JPT SPOT non-tryptic HLA Class II recovery, 0.584 on JPT SPOT tryptic recovery, 0.554 on 21-day aqueous degradation, 0.558 on fast-flow on-resin aggregation (0.414 on 15 to 30 residue SLPs), 0.426 on failing to reach 95% commercial GMP purity, and 0.477 on solution amyloid aggregation. Multi-feature sequence models improve 5-fold cross-validated AUROC by +0.16 to +0.42 across benchmarks, reaching 0.772 on PepSySco ambient batch failure, 0.854 on JPT SPOT HLA Class II unrecovery, 0.827 on JPT SPOT tryptic unrecovery, 0.781 on 21-day aqueous degradation, 0.897 on solution amyloid, and 0.808 on protected organic insolubility.
 2. **Matching synthesis process solves cross-dataset transfer onto clinical ~30-mer GMP vaccines.** Evaluated without retuning on the 29 difficult clinical neoantigen ~30-mers from Truex et al. (2020) after removing all sequences sharing 10 or more contiguous residues, a model trained on **ambient commercial batch Fmoc-SPPS** (PepSySco, TC Peptide Lab, N = 1,771) predicts complete commercial batch synthesis failure at **AUROC 0.794 (AUPRC 0.763)**, outperforming both 90 °C fast-flow synthesis models (AUROC 0.578, +0.216 gain) and legacy 2016 Vaxrank rules (0.650, +0.144 gain). Conversely, a model trained on **JPT ProteomeTools tryptic unrecovery** (N = 9,999 leak-free peptides) predicts failing to reach **95% commercial GMP HPLC purity** at **AUROC 0.847 (AUPRC 0.906)**, outperforming legacy Vaxrank (0.426) by +0.421 because both endpoints are dominated by methionine oxidation and chemical-impurity loss.
@@ -16,6 +16,7 @@ We assembled pepsynth v0.3.0, an open, checksummed harmonization of **13 publicl
 4. **Cross-process motif contrasts prove directly why resin linker and storage pH cannot be collapsed into a single rule set.** C-terminal proline nearly doubles failure on JPT's cellulose ester linker (17.9% versus 9.2% unrecovered, 1.94-fold risk, N = 2,285) via base-catalyzed diketopiperazine (DKP) self-cleavage, yet is **protective** in TC Peptide Lab's ambient batch workflow (7.0% versus 13.2% failed, 0.53-fold risk, N = 43) because TC Peptide Lab switches C-terminal proline onto sterically hindered 2-chlorotrityl chloride (2-CTC) resin. Similarly, decomposing Vaxrank's legacy lumped N-terminal Gln/Glu/Cys rule across synthesis and 21-day aqueous storage (4 °C in 0.1% formic acid, N = 93,219) shows that N-terminal cysteine fails universally (2.73-fold to 6.18-fold across all four cohorts), N-terminal glutamine degrades strongly in acidic aqueous storage (38.2% versus 17.6%, 2.17-fold via pyroglutamate cyclization) without failing dry batch synthesis (0.56-fold in PepSySco), and N-terminal glutamate causes virtually zero aqueous degradation at 4 °C (1.05-fold).
 5. **Mass spectrometry recovery benchmarks contain critical analytical confounders that must be separated from chemistry.** In JPT HLA Class II LC-MS recovery, C-terminal histidine appears 6-fold protective (1.6% versus 9.8% unrecovered) only because C-terminal basic histidine enhances MS ionization while D/L-histidine racemization is strictly isobaric (0 Da mass shift) and therefore invisible to MS. Likewise, C-terminal Pro/Cys/His show 100% apparent unrecovery in the CRG tryptic table solely because MaxQuant searched for tryptic Lys/Arg C-termini.
 6. **PepSySco is the least censored open synthesis dataset, yet 20 to 30 residue ambient batch SLPs remain severely under-sampled.** Auditing all 14 datasets against 14,000 uncensored Ensembl Release 115 human peptides shows that PepSySco has the lowest overall selection bias (mean absolute smoothed log2 bias 0.54, versus 0.79 for MIT Peptimizer, 1.01 for JPT HLA Class II, 1.15 for JPT tryptic, and 1.23 for pooled clinical GMP survivors). However, because PepSySco (median 15 residues, max 25) and JPT HLA Class II (median 15, max 25) are dominated by 15-mers, 95.2% of human 25 to 30 residue peptides remain out of distribution relative to PepSySco alone. In ambient batch SPPS at clinical SLP lengths (20 residues or longer), zero public labeled peptides exist for C-terminal histidine or C-terminal cysteine, only two exist for Asp-Gly aspartimide sites, and only four exist for cumulative Guo RP-HPLC retention above 80 (which represents 15.4% of the human 25 to 30 residue proteome).
+7. **Clinical ordering requires calibrated portfolio yield metrics and reveals where true 90% to 100% failure cliffs actually lie.** At the unfiltered clinical baseline (67% per-peptide success), ordering 20 peptides gives only a 15.9% chance of delivering at least 16 peptides (requiring 28 ordered peptides for a 90% guarantee). Filtering out the highest-risk 30% of PepSySco 15-mers via well-calibrated L2 probabilities (expected calibration error 0.017) lifts per-peptide success from 80.5% to 89.5% and pushes the exact Poisson-binomial probability of delivering at least 16 of 20 peptides from 65.1% to **94.9%**. Contrary to informal SPPS folklore, peak 7-mer GRAVY above 3.0 does **not** always fail in ambient batch synthesis (60.0% failure, 18 of 30 in PepSySco); genuine 90% to 100% precision cliffs occur only at cumulative Guo RP-HPLC retention above 80 to 100 (97.1% to 100.0% in JPT HLA Class II; 100.0% in CPAD 2.0 amyloid), peak 7-mer GRAVY above 3.8 (95.8% in JPT HLA Class II), five to six oxidation-prone residues (90.8% to 95.8% in JPT tryptic), four or more methionines (92.1%), and two or more Asn-Gly sites (92.6%), whereas in cold 0.1% formic acid storage no motif reaches 100% 21-day collapse (peaking at 75.0% for N-terminal cysteine plus methionine) and only neutral-pH Asn-Gly deamidation (half-life 0.96 to 1.75 days) acts as a near-deterministic chemical clock.
 
 ---
 
@@ -39,10 +40,11 @@ This living technical report documents the harmonized open datasets assembled in
 - **Section 3: Harmonized Dataset Inventory** — *What is inside all 13 open datasets, and what success rates, yields, purities, solubilities, and stability outcomes do they report?* Complete empirical inventory across 430,829 unique canonical peptides spanning batch SPPS, JPT SPOT, fast-flow AFPS, clinical GMP cohorts, solubility, and storage stability.
 - **Section 4: JPT Synthesis Processes, Process-Dependent Motif Chemistry, and Aqueous Stability** — *What synthesis processes does JPT use, what predicts JPT outcomes, and how do chemical motifs differ across resins and storage pH?* Process breakdown (SPOT cellulose versus clinical GMP resin), motif relative risks across 293,409 peptides, MS-confounder audit, and verified 685-entry Robinson deamidation kinetics.
 - **Section 5: Predictive Features, Model Benchmarks, and Cross-Process Transfer** — *Which sequence properties predict each endpoint, and which datasets transfer without retuning to clinical ~30-mer GMP vaccines?* Univariate screens across 133 features, 11 five-fold cross-validated benchmarks, 13,792-step elongation kinetics, and leak-free cross-process transfer onto Truex 2020.
-- **Section 6: Pre-Synthesis Censoring and Unseen Human Peptide Space** — *Which datasets are least biased, which heuristics censor vendor and clinical cohorts, and where do 20 to 30 residue ambient batch blind spots persist?* Length-matched enrichment/depletion audit across 14 datasets, bias scorecard, and multivariate out-of-distribution mapping.
-- **Section 7: Design Implications and OpenVax Roadmap** — *How should these empirical findings reshape peptide manufacturability across topiary and vaxrank?* Mapping from empirical findings to process-parameterized rules, calibrated scores, and targeted data acquisition.
-- **Section 8: Reproducible Workflows** — *How can any scientist rebuild the v0.3.0 Parquet release, rerun all 11 benchmarks, and reproduce the censoring audit?* Exact command-line and Python workflows.
-- **Section 9: Conclusion** — *What are the immediate takeaways for personalized peptide vaccine design?*
+- **Section 6: Clinical Decision Metrics, Portfolio Delivery Guarantees, and High-Precision Failure Cliffs** — *Why is AUROC insufficient for ordering 20 vaccine peptides, how much filtering buys a 90% guarantee of at least 16 successes, and which simple rules actually hit 90% to 100% precision?* Exact Poisson-binomial delivery curves, probability calibration reliability plots, and high-precision rule frontiers across synthesis and storage.
+- **Section 7: Pre-Synthesis Censoring and Unseen Human Peptide Space** — *Which datasets are least biased, which heuristics censor vendor and clinical cohorts, and where do 20 to 30 residue ambient batch blind spots persist?* Length-matched enrichment/depletion audit across 14 datasets, bias scorecard, and multivariate out-of-distribution mapping.
+- **Section 8: Design Implications and OpenVax Roadmap** — *How should these empirical findings reshape peptide manufacturability across topiary and vaxrank?* Exact ownership boundary between pepsynth, topiary, and vaxrank plus process-parameterized rules and portfolio forecasting.
+- **Section 9: Reproducible Workflows** — *How can any scientist rebuild the v0.4.0 Parquet release, rerun all 11 benchmarks, generate decision metrics, and reproduce the censoring audit?* Exact command-line and Python workflows.
+- **Section 10: Conclusion** — *What are the immediate takeaways for personalized peptide vaccine design?*
 
 ---
 
@@ -54,7 +56,7 @@ All harmonization tables, feature matrices, statistical models, censoring audits
 
 | Component | Exact Version / Release | Role in This Report |
 | :--- | :--- | :--- |
-| pepsynth | 0.3.0 (schema 0.2.0) | Harmonization pipeline, 133-feature extractor, 11 model benchmarks, 14-dataset censoring audit |
+| pepsynth | 0.4.0 (schema 0.2.0) | Harmonization pipeline, 134-feature extractor, 11 model benchmarks, decision metrics, 14-dataset censoring audit |
 | Python | 3.12.6 | Execution runtime |
 | NumPy | 2.6.0 | Vectorized sequence property calculations and distance metrics |
 | Pandas | 3.1.2 | Tabular harmonization and stratified aggregations |
@@ -255,7 +257,61 @@ This transfer matrix resolves two fundamental questions for vaccine manufacturab
 
 ---
 
-## 6. Pre-Synthesis Censoring, Selection Bias, and Unseen Human Peptide Space
+## 6. Clinical Decision Metrics, Portfolio Delivery Guarantees, and High-Precision Failure Cliffs
+
+Area under the ROC curve measures pairwise ranking quality, not whether a clinical vaccine team receives enough manufactured peptides to vaccinate a patient. In personalized vaccine production, two operational questions govern peptide selection: (1) **per-peptide economic viability** (why pay to synthesize a candidate whose predicted failure odds exceed 50%?) and (2) **portfolio delivery guarantees** (if a clinical protocol orders 20 peptides and needs at least 16 to pass GMP release, what per-peptide filtering threshold or over-ordering buffer guarantees at least 16 successes with 90% confidence?).
+
+### Exact Portfolio Yield Math and Risk-Coverage Curves
+
+For any candidate portfolio with individual calibrated success probabilities, the exact probability mass of delivering exactly k successful peptides follows the **Poisson-binomial distribution**. At the unfiltered historical commercial baseline of 67.0% success (Truex et al., 2020; PGV001, Saxena et al., 2025), ordering 20 peptides yields an expected 13.4 successes and only a **15.9% probability of delivering at least 16 peptides**—forcing teams to over-order **28 peptides** to reach a 90% guarantee. Raising mean per-peptide success to 85% lifts the 20-peptide guarantee to 83.0% (21 ordered for 90% confidence), and reaching 90% per-peptide success delivers **95.7% probability of at least 16 of 20 succeeding** with zero over-ordering (Figures 9 and 12).
+
+| Ordering Scenario | Per-Peptide Success Rate | Expected Delivered (of 20) | Probability >= 16 of 20 Succeed | Probability >= 18 of 20 Succeed | Min Peptides Ordered for 90% Chance of >= 16 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Unfiltered Clinical GMP Baseline (Truex / PGV001) | 67.0% | 13.4 | **15.9%** | 1.9% | **28** |
+| PepSySco 15-mers Unfiltered (N=1,036) | 80.5% | 16.1 | **65.1%** | 22.2% | **23** |
+| PepSySco 15-mers: Drop Top 10% Predicted Risk (90% kept) | 84.5% | 16.9 | **81.4%** | 38.3% | **21** |
+| PepSySco 15-mers: Drop Top 30% Predicted Risk (70% kept) | 89.5% | 17.9 | **94.9%** | 64.9% | **20** |
+| Truex 2020 Hard ~30-mers Unfiltered (N=29) | 58.6% | 11.7 | **3.9%** | 0.2% | **32** |
+| Truex 2020 Hard ~30-mers: Lowest-Risk 35% via PepSySco Transfer | 90.0% | 18.0 | **95.7%** | 67.7% | **20** |
+
+![Risk-coverage frontier mapping the percentage of candidate peptides retained after filtering highest predicted risk to the exact probability that at least 16 of 20 ordered peptides succeed.](figures/fig9_risk_coverage_portfolio_yield.png)
+
+![Exact Poisson-binomial probability distributions for the number of successfully manufactured peptides out of 20 ordered across unfiltered and risk-filtered clinical ordering scenarios.](figures/fig12_portfolio_delivery_distributions.png)
+
+### Probability Calibration of Deployable Sequence Models
+
+Portfolio delivery forecasting is trustworthy only if predicted failure probabilities are well calibrated rather than merely rank-ordered. We trained four compact, artifact-free L2-regularized logistic models restricted strictly to sequence-intrinsic properties available in topiary—explicitly omitting C-terminal histidine from the JPT HLA Class II model (to exclude the isobaric MS ionization artifact) and omitting all C-terminal and N-terminal proline features from the JPT tryptic models (to exclude MaxQuant tryptic search artifacts). Across five-fold out-of-fold evaluation, all four models track the diagonal calibration line tightly across the full 0% to 80% risk spectrum (Figure 10), achieving Expected Calibration Errors (ECE) between **0.008 and 0.039** and confirming that candidates flagged above 50% predicted failure genuinely fail more often than they succeed.
+
+| Calibrated Topiary Model | Training Cohort (Leak-Free) | 5-Fold CV AUROC | 5-Fold CV AUPRC | Brier Score | Expected Calibration Error | Held-Out Truex 2020 Transfer AUROC (No Retuning) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| Ambient Batch Failure Probability | PepSySco TC Peptide Lab (N=1,771) | **0.780** | 0.385 | **0.097** | **0.017** | **0.755** (Batch failure, AUPRC 0.767) |
+| JPT SPOT Recovery Failure Probability | JPT HLA Class II, no C-term His (N=10,000) | **0.778** | 0.323 | **0.075** | **0.008** | — (non-tryptic SPOT reference) |
+| GMP Purity / Oxidation Risk Probability | JPT Tryptic, C-term/N-Pro agnostic (N=9,999) | **0.733** | 0.484 | **0.132** | **0.017** | **0.805** (<95% GMP purity, AUPRC 0.881) |
+| 21-Day Aqueous Degradation Probability | CRG 4 °C in 0.1% FA, Cluster 2 vs. 3 (N=10,000) | **0.671** | 0.332 | **0.140** | **0.039** | — (aqueous shelf stability reference) |
+
+![Out-of-fold probability calibration reliability curves with 95% Wilson confidence intervals across the four newly calibrated synthesis and aqueous stability models.](figures/fig10_calibration_reliability.png)
+
+### High-Precision Failure Cliffs: Which Simple Rules Nearly Always Fail?
+
+A recurring design question is whether simple hard cutoffs (such as peak 7-mer GRAVY above 3.0) guarantee failure with near-100% precision even at low recall, and whether any storage stability motifs reliably collapse. Scanning all concrete biophysical and motif thresholds across 430,829 peptides with two-sided 95% Wilson confidence intervals (excluding MS tryptic search artifacts) separates genuine **hard-stop cliffs (90% to 100% precision)** from **probabilistic risk factors** (Figure 11):
+
+![Observed failure or instability rate (positive predictive value with 95% Wilson confidence intervals) and failure recall for eighteen concrete biophysical and chemical motif rules across five datasets.](figures/fig11_high_precision_rule_frontier.png)
+
+1. **Peak 7-mer GRAVY above 3.0 is NOT a deterministic failure cliff in ambient batch SPPS:** In PepSySco (N = 1,771), peptides with peak 7-mer GRAVY above 3.0 fail **60.0%** of the time (18 of 30; 95% Wilson lower bound 42.3%)—meaning 40% still synthesize. Even pairing peak 7-mer GRAVY above 2.5 with zero basic residues yields 65.8% failure (25 of 38), and zero basic residues plus Guo retention above 70 yields 76.5% (13 of 17). Only at extreme peak 7-mer GRAVY above 3.5 does PepSySco reach 100% (3 of 3 peptides).
+2. **True 90% to 100% precision cliffs occur at extreme RP-HPLC retention, extreme 7-mer GRAVY (>3.8), and stacked oxidation or deamidation sites:**
+   - **Cumulative Guo RP-HPLC retention above 100:** **100.0%** unrecovered in JPT HLA Class II (15 of 15, 95% lower bound 79.6%) and **90.3%** in JPT tryptic (121 of 134, lower bound 84.1%).
+   - **Cumulative Guo RP-HPLC retention above 80:** **97.1%** unrecovered in JPT HLA Class II (34 of 35, lower bound 85.5%), **100.0%** sub-95% purity in Truex 2020 (4 of 4), and **100.0%** amyloidogenic in CPAD 2.0 (56 of 56, lower bound 93.6%).
+   - **Peak 7-mer GRAVY above 3.8:** **95.8%** unrecovered in JPT HLA Class II (23 of 24, lower bound 79.8%), whereas above 3.0 fails only 38.2% (172 of 450).
+   - **Stacked oxidative liabilities:** Six or more Met + Trp + Cys residues fail **95.8%** in JPT tryptic (68 of 71, lower bound 88.3%); five or more fail **90.8%** (177 of 195, lower bound 85.9%); four or more methionines fail **92.1%** (35 of 38); and four or more Met + Trp + Cys residues fail >=95% GMP purity in **100.0%** of Truex 2020 peptides (5 of 5).
+   - **Multiple Asn-Gly deamidation sites (>=2 NG):** **92.6%** unrecovered in JPT tryptic (25 of 27) and **77.4%** in JPT HLA Class II (72 of 93).
+   - **C-terminal Pro-Pro on ester linkers:** **60.3%** unrecovered in JPT HLA Class II (155 of 257, 6.4-fold baseline risk).
+3. **Storage stability has no 100% 21-day collapse motif at 4 °C in 0.1% formic acid, but neutral-pH Asn-Gly is a deterministic chemical clock:** Across 101,903 CRG peptides stored for 21 days at 4 °C in 0.1% formic acid, the highest-precision instability rules are compound N-terminal cysteine motifs: N-terminal cysteine plus methionine (**75.0%**, 27 of 36), N-terminal cysteine plus Guo retention above 40 (**72.9%**, 94 of 129), and N-terminal Cys-Gly or Cys-Ala (**70.7%** and **70.0%**), compared with 58.4% for N-terminal cysteine alone and 42.4% for N-terminal glutamine alone. At neutral physiological or formulation pH (pH 7.4, 37 °C, Robinson 2004), however, any X-Asn-Gly sequence has a measured first-order half-life of **0.96 to 1.75 days**, meaning ~99% of unmodified peptide deamidates within 7 days unless stored lyophilized or acidified below pH 4.
+
+> **Section 6 Takeaway:** Hard-stop rejection rules should be reserved for genuine 90% to 100% precision cliffs (Guo retention > 80 to 100, peak 7-mer GRAVY > 3.8, >=5 to 6 Met/Trp/Cys, >=2 Asn-Gly in neutral workup). Across the vast middle of candidate space where SPPS is inherently probabilistic (such as GRAVY 2.5 to 3.5 or N-terminal Gln), calibrated failure probabilities paired with Poisson-binomial portfolio delivery guarantees let vaccine teams trade off candidate retention against exact >=16-of-20 delivery odds.
+
+---
+
+## 7. Pre-Synthesis Censoring, Selection Bias, and Unseen Human Peptide Space
 
 A central hazard when analyzing published peptide synthesis datasets is **pre-synthesis censoring**: commercial vendors (such as JPT's PepSelector) and clinical vaccine pipelines routinely screen candidate sequences with upfront exclusion rules before synthesis is attempted. Any dataset assembled from clinical survivors or vendor-filtered orders will under-represent or completely omit entire regions of human peptide sequence space.
 
@@ -321,13 +377,17 @@ While adding PepSySco (1,771 peptides) dramatically increases total ambient batc
 | C-terminal histidine (epimerization) | 2.3% | 33 | **0** | 2 | **Complete >=20-aa batch blind spot** (and MS-invisible in JPT!) |
 | C-terminal cysteine (epimerization) | 2.1% | 16 | **0** | 1 | **Complete >=20-aa batch blind spot** |
 
-> **Section 6 Takeaway:** PepSySco is the least censored open synthesis dataset (mean |log2 bias| 0.54) and closes most 8 to 15 residue batch gaps, while JPT ProteomeTools closes tryptic/HLA-II recovery and 21-day aqueous stability. Yet at clinical vaccine lengths (20 to 30 residues), ambient batch SPPS remains severely under-sampled across C-terminal His/Cys (0 peptides), Asp-Gly (2), >=2 cysteines (4), and Guo RP-HPLC retention > 80 (4), requiring explicit mechanistic chemistry priors and out-of-distribution flags alongside calibrated learned scores.
+> **Section 7 Takeaway:** PepSySco is the least censored open synthesis dataset (mean |log2 bias| 0.54) and closes most 8 to 15 residue batch gaps, while JPT ProteomeTools closes tryptic/HLA-II recovery and 21-day aqueous stability. Yet at clinical vaccine lengths (20 to 30 residues), ambient batch SPPS remains severely under-sampled across C-terminal His/Cys (0 peptides), Asp-Gly (2), >=2 cysteines (4), and Guo RP-HPLC retention > 80 (4), requiring explicit mechanistic chemistry priors and out-of-distribution flags alongside calibrated learned scores.
 
 ---
 
-## 7. Design Implications for Chemistry-Parameterized Manufacturability
+## 8. Design Implications for Chemistry-Parameterized Manufacturability
 
-The empirical results in Sections 3 through 6 directly determine how peptide manufacturability should be refactored across the OpenVax stack—exporting process-agnostic single-peptide properties and compact calibrated scores from topiary (the OpenVax epitope prediction and filtering library) while keeping explicit synthesis/formulation profiles and antigen window optimization in vaxrank:
+The empirical results in Sections 3 through 7 establish a clean three-repository architecture across the OpenVax stack:
+
+- **pepsynth (offline data harmonization and calibration):** Owns raw dataset ingestion, censoring/OOD audits, portfolio-yield benchmarks, and static JSON weight calibration exports (never a runtime dependency of topiary or vaxrank).
+- **topiary (single-peptide, process-agnostic descriptors):** Owns every pure function of one amino acid string—all biophysical scales, window extrema, decomposed SPPS and stability motifs, the verified 685-entry Robinson Asn/Gln deamidation matrix, and lightweight pure-NumPy calibrated probability predictors (ambient batch failure, JPT SPOT recovery, GMP purity/oxidation risk, 21-day aqueous degradation, on-resin aggregation, solution amyloid, and protected organic insolubility)—exposed uniformly to 8 to 15 residue epitopes and 15 to 35 residue SLPs alike.
+- **vaxrank (process chemistry, whole-antigen windowing, and portfolio delivery):** Owns explicit synthesis and formulation process profiles (Wang versus 2-CTC versus Rink amide resin, batch versus microwave versus fast-flow, lyophilized versus aqueous pH), four orthogonal liability axes, whole-antigen sliding-window optimization around mutations, actionable chemist advisories, out-of-distribution warnings, and exact Poisson-binomial portfolio delivery forecasting (such as probability of at least 16 of 20 ordered peptides succeeding and recommended backup order size).
 
 ### Synthesis of Empirical Evidence to Software Design
 
@@ -347,9 +407,9 @@ With PepSySco, CRG 124k, Wilhelm 2021 JPT HLA, and Robinson 2004 now fully harmo
 
 ---
 
-## 8. Reproducible Workflows
+## 9. Reproducible Workflows
 
-All tables, statistical tests, figures, and censoring audits in this report can be reproduced deterministically from a clean installation of pepsynth v0.3.0:
+All tables, statistical tests, decision curves, figures, and censoring audits in this report can be reproduced deterministically from a clean installation of pepsynth v0.4.0:
 
 ```bash
 # Install pepsynth in editable mode
@@ -361,13 +421,16 @@ pepsynth list-sources
 # 2. Download via datacache and build the checksummed Parquet release (430,829 unique peptides)
 pepsynth build --output-dir releases/v0.3.0
 
-# 3. Run the 133-feature univariate screen, 11 5-fold CV benchmarks, and leak-free transfer audit
+# 3. Run the 134-feature univariate screen, 11 5-fold CV benchmarks, and leak-free transfer audit
 pepsynth analyze --release-dir releases/v0.3.0 --output-dir docs/analysis_v0.3.0
 
 # 4. Run the Ensembl GRCh38 human proteome censoring and unseen-space audit (14 datasets)
 pepsynth censoring-audit --release-dir releases/v0.3.0 --output-dir docs/analysis_v0.3.0
 
-# 5. Regenerate all 8 publication figures (300 DPI) and compile the clickable PDF report
+# 5. Compute portfolio yield curves, reliability calibration, high-precision rules, and Topiary JSON weights
+pepsynth decision-metrics --release-dir releases/v0.3.0 --output-dir docs/analysis_v0.3.0
+
+# 6. Regenerate all 12 publication figures (300 DPI) and compile the clickable PDF report
 pepsynth report --release-dir releases/v0.3.0 --analysis-dir docs/analysis_v0.3.0 \
   --figures-dir docs/figures --markdown docs/technical-report.md \
   --pdf docs/pepsynth-technical-report.pdf
@@ -395,7 +458,7 @@ print(features[cols].to_string(index=False))
 
 ---
 
-## 9. Conclusion
+## 10. Conclusion
 
 Harmonizing 13 open peptide synthesis, recovery, solubility, amyloid, and stability datasets (430,829 unique canonical peptides) resolves both how peptide manufacturing processes differ and what predicts them. Legacy 2016 Vaxrank heuristics underperform on 10 of 11 experimental benchmarks, whereas process-matched multi-feature models achieve strong cross-validated discrimination (0.772 on PepSySco ambient batch, 0.854 on JPT SPOT HLA Class II, 0.827 on JPT SPOT tryptic, 0.781 on 21-day aqueous stability, and 0.897 on solution amyloid) and transfer without retuning to real clinical ~30-mer GMP outcomes (0.794 AUROC on Truex 2020 commercial batch failure from PepSySco; 0.847 AUROC on sub-95% GMP purity from JPT tryptic).
 

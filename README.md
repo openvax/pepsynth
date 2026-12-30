@@ -6,7 +6,7 @@ Built in the style of [`pirl-unc/hitlist`](https://github.com/pirl-unc/hitlist):
 
 Requires Python **3.11+**, **NumPy 2+**, and **Pandas 3+**.
 
-## Registered Open Datasets (`v0.3.0` — 13 Sources, 430,829 Unique Canonical Peptides)
+## Registered Open Datasets (`v0.4.0` — 13 Sources, 430,829 Unique Canonical Peptides)
 
 | `source_id` | Domain | Primary Reference | Process / Chemistry | Endpoint |
 |---|---|---|---|---|
@@ -41,7 +41,10 @@ pepsynth analyze --release-dir releases/v0.3.0 --output-dir docs/analysis_v0.3.0
 # Audit pre-synthesis censoring and unseen human 25-30-mer vaccine space vs Ensembl GRCh38
 pepsynth censoring-audit --release-dir releases/v0.3.0 --output-dir docs/analysis_v0.3.0
 
-# Generate all 8 publication figures (300 DPI) and compile the clickable PDF technical report
+# Compute portfolio delivery curves, calibration reliability, high-precision rules, and Topiary weights
+pepsynth decision-metrics --release-dir releases/v0.3.0 --output-dir docs/analysis_v0.3.0
+
+# Generate all 12 publication figures (300 DPI) and compile the clickable PDF technical report
 pepsynth report --release-dir releases/v0.3.0 --analysis-dir docs/analysis_v0.3.0 \
   --figures-dir docs/figures --markdown docs/technical-report.md --pdf docs/pepsynth-technical-report.pdf
 

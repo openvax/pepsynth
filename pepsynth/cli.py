@@ -9,6 +9,7 @@ from pathlib import Path
 from .analysis import run_feature_analysis
 from .catalog import list_sources
 from .censoring import run_censoring_and_coverage_audit
+from .decision_metrics import run_decision_metrics_and_export
 from .features import compute_feature_table
 from .harmonize import DEFAULT_PUBLIC_SOURCES, build_release, open_release
 from .sources import default_cache
@@ -55,6 +56,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_cen.add_argument("--release-dir", required=True, help="Path to a built pepsynth Parquet release")
     p_cen.add_argument("--output-dir", required=True, help="Directory for censoring_audit.json")
     p_cen.add_argument("--proteome-fasta", default=None, help="Optional human protein FASTA(.gz)")
+
+    p_dec = sub.add_parser(
+        "decision-metrics",
+        help="Compute portfolio yield curves, reliability calibration, high-precision rules, and calibrated model weights",
+    )
+    p_dec.add_argument("--release-dir", required=True, help="Path to a built pepsynth Parquet release")
+    p_dec.add_argument("--output-dir", required=True, help="Directory for decision_metrics.json")
 
     p_rep = sub.add_parser(
         "report",
@@ -122,6 +130,16 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"Wrote censoring audit to {args.output_dir} "
             f"({len(audit['bias_scorecard'])} datasets vs {audit['human_null_meta']['n_sampled_peptides']} human null peptides)"
+        )
+        return 0
+
+    if args.command == "decision-metrics":
+        rel = open_release(args.release_dir)
+        res = run_decision_metrics_and_export(rel, output_dir=Path(args.output_dir))
+        print(
+            f"Wrote decision metrics to {args.output_dir} "
+            f"({len(res['calibrated_topiary_models'])} calibrated models, "
+            f"{len(res['high_precision_rules'])} high-precision rule evaluations)"
         )
         return 0
 

@@ -557,6 +557,7 @@ def peptide_features(sequence: str) -> dict[str, float]:
         "c_terminal_cysteine": c_cys,
         "c_terminal_histidine": c_his,
         "c_terminal_proline": c_pro,
+        "c_terminal_pro_pro": float(seq.endswith("PP")),
         "c_terminal_glycine": float(seq.endswith("G")),
         "c_terminal_beta_branched": float(n > 0 and seq[-1] in BETA_BRANCHED_SET),
         "penultimate_proline": penult_pro,

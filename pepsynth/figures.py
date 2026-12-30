@@ -1009,12 +1009,292 @@ def plot_motif_risk_by_process(release: PepsynthRelease, out_path: Path) -> None
     plt.close(fig)
 
 
+def plot_risk_coverage_portfolio_yield(decision: dict, out_path: Path) -> None:
+    """Figure 9: Risk-coverage curve mapping candidate retention to P(>=16 of 20 succeed)."""
+    _configure_matplotlib()
+    curves = decision.get("risk_coverage_curves", {})
+    if not curves:
+        return
+
+    specs = [
+        ("pepsysco_batch_15mers", "PepSySco Ambient Batch 15-mers (5-fold OOF, N = 1,036)", NAVY, "o"),
+        ("truex_2020_batch_from_pepsysco", "Truex 2020 Hard ~30-mers (PepSySco transfer, N = 29)", CORAL, "D"),
+        ("jpt_spot_hla2", "JPT SPOT HLA Class II (5-fold OOF, N = 10,000)", PURPLE, "s"),
+        ("jpt_spot_tryptic", "JPT SPOT Tryptic (5-fold OOF, N = 9,999)", TEAL, "^"),
+    ]
+
+    fig, ax = plt.subplots(figsize=(8.6, 5.0))
+    ax.axhspan(90.0, 102.0, color="#ccfbf1", alpha=0.45, zorder=0)
+    ax.axhline(90.0, color=TEAL, linestyle="--", linewidth=1.0, zorder=1)
+    ax.text(
+        52.0,
+        87.8,
+        "90% portfolio guarantee: >= 16 of 20 succeed",
+        fontsize=8.1,
+        fontweight="bold",
+        color=TEAL,
+        va="top",
+        ha="left",
+        bbox={"boxstyle": "round,pad=0.22", "facecolor": "white", "edgecolor": "#99f6e4", "alpha": 0.92},
+    )
+
+    for key, label, color, marker in specs:
+        rows = curves.get(key, [])
+        if not rows:
+            continue
+        xs = [100.0 * float(r["retention_fraction"]) for r in rows]
+        ys = [100.0 * float(r["prob_at_least_16_of_20"]) for r in rows]
+        ax.plot(xs, ys, color=color, marker=marker, markersize=5.2, linewidth=2.0, label=label, zorder=3)
+
+        # Annotate unfiltered starting point cleanly on PepSySco 15-mers and Truex
+        if key == "pepsysco_batch_15mers":
+            ax.annotate(
+                f"Unfiltered: {ys[0]:.1f}%",
+                xy=(xs[0], ys[0]),
+                xytext=(84.0, ys[0] - 11.5),
+                fontsize=8.0,
+                color=NAVY,
+                arrowprops={"arrowstyle": "->", "color": NAVY, "lw": 0.9},
+            )
+            # Annotate 70% retained point
+            pt70 = min(rows, key=lambda r: abs(float(r["retention_fraction"]) - 0.70))
+            x70, y70 = 100.0 * float(pt70["retention_fraction"]), 100.0 * float(pt70["prob_at_least_16_of_20"])
+            s70 = 100.0 * float(pt70["empirical_success_rate"])
+            ax.annotate(
+                f"70% kept -> {y70:.1f}%\n({s70:.1f}% per-peptide)",
+                xy=(x70, y70),
+                xytext=(50.0, 74.0),
+                fontsize=8.0,
+                fontweight="bold",
+                color=NAVY,
+                bbox={"boxstyle": "round,pad=0.25", "facecolor": "white", "edgecolor": "#cbd5e1"},
+                arrowprops={"arrowstyle": "->", "color": NAVY, "lw": 0.9},
+            )
+        elif key == "truex_2020_batch_from_pepsysco":
+            ax.annotate(
+                f"Unfiltered hard ~30-mers: {ys[0]:.1f}%",
+                xy=(xs[0], ys[0]),
+                xytext=(66.0, 12.0),
+                fontsize=8.0,
+                color=CORAL,
+                arrowprops={"arrowstyle": "->", "color": CORAL, "lw": 0.9},
+            )
+
+    ax.set_xlim(103, 18)  # Left = 100% kept (unfiltered), Right = strictest filtering
+    ax.set_ylim(-2, 103)
+    ax.set_xticks([100, 90, 80, 70, 60, 50, 40, 30, 20])
+    ax.set_xlabel("Candidate Peptides Retained After Filtering Highest Predicted Risk (%)")
+    ax.set_ylabel("Probability That >= 16 of 20 Ordered Peptides Succeed (%)")
+    ax.set_title("Risk-Coverage Frontier: Buying a 90% Clinical Portfolio Yield Guarantee", pad=36, loc="left")
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.grid(True, linestyle=":", alpha=0.45, color="#94a3b8")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.48, 1.13), ncol=2, frameon=False, fontsize=8.0)
+    fig.savefig(out_path)
+    plt.close(fig)
+
+
+def plot_calibration_reliability(decision: dict, out_path: Path) -> None:
+    """Figure 10: Out-of-fold probability calibration reliability curves with 95% Wilson CIs."""
+    _configure_matplotlib()
+    cals = decision.get("calibration_curves", {})
+    if not cals:
+        return
+
+    specs = [
+        ("pepsysco_batch", "PepSySco Ambient Batch", AMBER, "o"),
+        ("jpt_spot_hla2", "JPT SPOT HLA Class II", PURPLE, "s"),
+        ("jpt_spot_tryptic", "JPT SPOT Tryptic", TEAL, "^"),
+        ("jpt_crg_21d_degradation", "JPT 21-Day Aqueous Loss", NAVY, "D"),
+    ]
+
+    fig, ax = plt.subplots(figsize=(8.4, 5.0))
+    ax.plot([0, 100], [0, 100], color="#475569", linestyle="--", linewidth=1.1, label="Perfect calibration (y = x)", zorder=1)
+    ax.axvline(50.0, color=CORAL, linestyle=":", linewidth=1.1, zorder=1)
+    ax.axvspan(50.0, 100.0, color="#fee2e2", alpha=0.30, zorder=0)
+    ax.text(
+        51.8,
+        8.0,
+        "Predicted failure >= 50%\n(odds worse than coin flip)",
+        fontsize=8.2,
+        color="#991b1b",
+        va="bottom",
+        ha="left",
+        bbox={"boxstyle": "round,pad=0.25", "facecolor": "white", "edgecolor": "#fca5a5", "alpha": 0.9},
+    )
+
+    for key, short_lbl, color, marker in specs:
+        entry = cals.get(key)
+        if not entry or not entry.get("bins"):
+            continue
+        bins = entry["bins"]
+        xs = np.array([100.0 * float(b["mean_predicted_fail"]) for b in bins])
+        ys = np.array([100.0 * float(b["observed_fail_rate"]) for b in bins])
+        yerr_lo = ys - np.array([100.0 * float(b["wilson_low"]) for b in bins])
+        yerr_hi = np.array([100.0 * float(b["wilson_high"]) for b in bins]) - ys
+        lbl = f"{short_lbl} (Brier {entry['brier']:.3f}, ECE {entry['ece']:.3f})"
+        ax.errorbar(
+            xs,
+            ys,
+            yerr=[yerr_lo, yerr_hi],
+            color=color,
+            marker=marker,
+            markersize=5.2,
+            linewidth=1.7,
+            capsize=2.5,
+            label=lbl,
+            zorder=3,
+        )
+
+    ax.set_xlim(0, 95)
+    ax.set_ylim(0, 95)
+    ax.set_xlabel("Mean Out-of-Fold Predicted Failure or Degradation Probability (%)")
+    ax.set_ylabel("Observed Failure or Degradation Rate (%, with 95% Wilson CI)")
+    ax.set_title("Probability Calibration Across Open Synthesis and Aqueous Stability Models", pad=50, loc="left")
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.grid(True, linestyle=":", alpha=0.45, color="#94a3b8")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.48, 1.16), ncol=2, frameon=False, fontsize=7.9)
+    fig.savefig(out_path)
+    plt.close(fig)
+
+
+def plot_high_precision_rule_frontier(decision: dict, out_path: Path) -> None:
+    """Figure 11: High-precision failure rule PPV with 95% Wilson CIs across synthesis & stability."""
+    _configure_matplotlib()
+    rules = decision.get("high_precision_rules", [])
+    if not rules:
+        return
+
+    lookup = {(r["cohort_id"], r["rule"]): r for r in rules}
+    selected = [
+        ("jpt_spot_hla2", "Guo RP-HPLC retention > 100", "Guo RP-HPLC retention > 100 (JPT HLA-II)", PURPLE),
+        ("jpt_spot_hla2", "Guo RP-HPLC retention > 80", "Guo RP-HPLC retention > 80 (JPT HLA-II)", PURPLE),
+        ("jpt_spot_hla2", "Peak 7-mer GRAVY > 3.8", "Peak 7-mer GRAVY > 3.8 (JPT HLA-II)", PURPLE),
+        ("jpt_spot_tryptic", "Met + Trp + Cys >= 6", "Met + Trp + Cys >= 6 (JPT Tryptic)", TEAL),
+        ("jpt_spot_tryptic", "At least 2 Asn-Gly sites", "At least 2 Asn-Gly sites (JPT Tryptic)", TEAL),
+        ("jpt_spot_tryptic", "At least 4 methionines", "At least 4 methionines (JPT Tryptic)", TEAL),
+        ("jpt_spot_tryptic", "Met + Trp + Cys >= 5", "Met + Trp + Cys >= 5 (JPT Tryptic)", TEAL),
+        ("jpt_spot_tryptic", "Guo RP-HPLC retention > 100", "Guo RP-HPLC retention > 100 (JPT Tryptic)", TEAL),
+        ("cpad2_amyloid", "Guo RP-HPLC retention > 80", "Guo RP-HPLC retention > 80 (CPAD 2.0 Amyloid)", SLATE),
+        ("cpad2_amyloid", "Peak 7-mer GRAVY > 3.0", "Peak 7-mer GRAVY > 3.0 (CPAD 2.0 Amyloid)", SLATE),
+        ("pepsysco_batch", "Guo retention > 70 and no basic residues", "Guo > 70 & no basic residues (PepSySco Batch)", AMBER),
+        ("pepsysco_batch", "Peak 7-mer GRAVY > 2.5 and no basic residues", "Peak 7-mer GRAVY > 2.5 & no basic (PepSySco)", AMBER),
+        ("pepsysco_batch", "Peak 7-mer GRAVY > 3.0", "Peak 7-mer GRAVY > 3.0 (PepSySco Batch)", AMBER),
+        ("jpt_spot_hla2", "C-terminal Pro-Pro", "C-terminal Pro-Pro on ester linker (JPT HLA-II)", PURPLE),
+        ("jpt_crg_21d_instability", "N-terminal cysteine and Met >= 1", "N-term Cys & Met >= 1 (21-Day Aqueous Loss)", NAVY),
+        ("jpt_crg_21d_instability", "N-terminal cysteine and Guo > 40", "N-term Cys & Guo > 40 (21-Day Aqueous Loss)", NAVY),
+        ("jpt_crg_21d_instability", "N-terminal cysteine", "N-terminal cysteine (21-Day Aqueous Loss)", NAVY),
+        ("jpt_crg_21d_instability", "N-terminal glutamine", "N-terminal glutamine (21-Day Aqueous Loss)", NAVY),
+    ]
+
+    rows = []
+    for cid, rkey, disp, col in selected:
+        r = lookup.get((cid, rkey))
+        if r is not None:
+            rows.append((disp, r, col))
+
+    fig, ax = plt.subplots(figsize=(9.0, 6.4))
+    y = np.arange(len(rows))
+    ax.axvline(50.0, color="#64748b", linestyle="--", linewidth=1.0, zorder=1)
+    ax.axvline(90.0, color=CORAL, linestyle=":", linewidth=1.0, zorder=1)
+
+    for i, (_disp, r, col) in enumerate(rows):
+        ppv = 100.0 * float(r["ppv_fail_rate"])
+        lo = 100.0 * float(r["wilson_low"])
+        hi = 100.0 * float(r["wilson_high"])
+        ax.hlines(i, lo, hi, color=col, linewidth=2.2, alpha=0.85, zorder=2)
+        ax.scatter([ppv], [i], color=col, s=55, edgecolor="white", linewidth=0.8, zorder=3)
+        ax.text(
+            102.5,
+            i,
+            f"{ppv:5.1f}% ({r['n_failed']}/{r['n_matched']}, rec {100.0 * r['failure_recall']:.1f}%)",
+            va="center",
+            ha="left",
+            fontsize=7.9,
+            fontweight="bold" if ppv >= 90.0 else "normal",
+            color="#0f172a",
+        )
+
+    ax.set_yticks(y)
+    ax.set_yticklabels([r[0] for r in rows], fontsize=8.3)
+    ax.invert_yaxis()
+    ax.set_xlim(25, 134)
+    ax.set_xticks([30, 40, 50, 60, 70, 80, 90, 100])
+    ax.set_xlabel("Observed Failure or Instability Rate When Rule Fires (PPV %, with 95% Wilson CI)")
+    ax.set_title("High-Precision Failure Cliffs vs. Probabilistic Rules Across Datasets", pad=12, loc="left")
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.grid(axis="x", linestyle=":", alpha=0.45, color="#94a3b8")
+
+    handles = [
+        Patch(facecolor=PURPLE, label="JPT SPOT HLA-II (non-tryptic, base 9.5%)"),
+        Patch(facecolor=TEAL, label="JPT SPOT Tryptic (base 19.6%)"),
+        Patch(facecolor=AMBER, label="PepSySco Ambient Batch (base 13.0%)"),
+        Patch(facecolor=NAVY, label="JPT 21-Day Aqueous Loss (4 °C 0.1% FA, base 25.2%)"),
+        Patch(facecolor=SLATE, label="CPAD 2.0 Solution Amyloid (base 45.2%)"),
+    ]
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.42, -0.11), ncol=2, frameon=False, fontsize=8.0)
+    fig.savefig(out_path)
+    plt.close(fig)
+
+
+def plot_portfolio_delivery_distributions(decision: dict, out_path: Path) -> None:
+    """Figure 12: Exact Poisson-binomial delivery distributions for a 20-peptide vaccine order."""
+    _configure_matplotlib()
+    scenarios = decision.get("portfolio_scenarios_20", [])
+    if not scenarios:
+        return
+
+    palette = [CORAL, AMBER, STEEL, TEAL]
+    markers = ["o", "s", "^", "D"]
+    ks = np.arange(0, 21)
+
+    fig, ax = plt.subplots(figsize=(8.6, 4.9))
+    ax.axvspan(15.5, 20.5, color="#ccfbf1", alpha=0.48, zorder=0)
+    ax.axvline(15.5, color=TEAL, linestyle="--", linewidth=1.1, zorder=1)
+    ax.text(
+        15.7,
+        34.8,
+        "Target clinical yield:\n>= 16 of 20 peptides",
+        fontsize=8.2,
+        fontweight="bold",
+        color=TEAL,
+        va="top",
+        ha="left",
+        bbox={"boxstyle": "round,pad=0.25", "facecolor": "white", "edgecolor": "#99f6e4", "alpha": 0.92},
+    )
+
+    for idx, sc in enumerate(scenarios):
+        pmf = 100.0 * np.asarray(sc["pmf_0_to_20"], dtype=float)
+        col = palette[idx % len(palette)]
+        mk = markers[idx % len(markers)]
+        p16 = 100.0 * float(sc["prob_at_least_16_of_20"])
+        n90 = sc["min_order_for_16_at_90pct"]
+        lbl = f"{sc['label']}  |  P(>=16/20) = {p16:.1f}%  |  N for 90% = {n90}"
+        ax.plot(ks, pmf, color=col, marker=mk, markersize=4.8, linewidth=1.9, label=lbl, zorder=3)
+        ax.fill_between(ks[16:], 0, pmf[16:], color=col, alpha=0.10, zorder=2)
+
+    ax.set_xlim(7.5, 20.5)
+    ax.set_ylim(0, 36.8)
+    ax.set_xticks(range(8, 21))
+    ax.set_xlabel("Number of Successfully Manufactured Peptides Delivered (out of 20 Ordered)")
+    ax.set_ylabel("Exact Probability Mass (%)")
+    ax.set_title("Exact 20-Peptide Portfolio Delivery Distribution Under Risk Filtering", pad=12, loc="left")
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.grid(True, linestyle=":", alpha=0.45, color="#94a3b8")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.48, -0.15), ncol=1, frameon=False, fontsize=8.1)
+    fig.savefig(out_path)
+    plt.close(fig)
+
+
 def generate_all_figures(
     release: PepsynthRelease,
     analysis_dir: Path | str,
     figures_dir: Path | str,
 ) -> list[Path]:
-    """Generate all eight publication figures for the technical report."""
+    """Generate all twelve publication figures for the technical report."""
     adir = Path(analysis_dir)
     fdir = Path(figures_dir)
     fdir.mkdir(parents=True, exist_ok=True)
@@ -1040,4 +1320,19 @@ def generate_all_figures(
     plot_afps_onset_by_position(release, outputs[5])
     plot_cross_process_transfer(analysis, outputs[6])
     plot_motif_risk_by_process(release, outputs[7])
+
+    dec_path = adir / "decision_metrics.json"
+    if dec_path.exists():
+        decision = json.loads(dec_path.read_text(encoding="utf-8"))
+        dec_outputs = [
+            fdir / "fig9_risk_coverage_portfolio_yield.png",
+            fdir / "fig10_calibration_reliability.png",
+            fdir / "fig11_high_precision_rule_frontier.png",
+            fdir / "fig12_portfolio_delivery_distributions.png",
+        ]
+        plot_risk_coverage_portfolio_yield(decision, dec_outputs[0])
+        plot_calibration_reliability(decision, dec_outputs[1])
+        plot_high_precision_rule_frontier(decision, dec_outputs[2])
+        plot_portfolio_delivery_distributions(decision, dec_outputs[3])
+        outputs.extend(dec_outputs)
     return outputs
